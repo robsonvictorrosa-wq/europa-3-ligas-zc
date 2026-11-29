@@ -1,0 +1,29 @@
+const assert=require('assert');
+const path=require('path');
+const Database=require('better-sqlite3');
+const CF=require('../config/europa.json');
+const db=new Database(path.join(__dirname,'../data/game.db'),{readonly:true});
+
+assert.ok(CF.initial_transfers.length>=60);
+const q=db.prepare(`SELECT p.id,p.name,p.gender AS pgender,p.club_id,c.name AS club,l.name AS league,l.gender,l.kind,l.original_name
+  FROM players p JOIN clubs c ON c.id=p.club_id JOIN leagues l ON l.id=c.league_id WHERE p.id=?`);
+const lib=db.prepare('SELECT club_id,name,fc27_name,league_key FROM lib_clubs WHERE fc27_name=? OR name=?');
+
+for(const t of CF.initial_transfers){
+  const p=q.get(t.player_id);
+  assert.ok(p,'jogador '+t.name+' ('+t.player_id+') não está no game.db');
+  assert.strictEqual(p.pgender,'Homem',t.name+' deveria ser homem');
+  assert.strictEqual(p.gender,'M',t.name+' caiu numa liga '+p.gender+' ('+p.league+')');
+  assert.strictEqual(p.kind,'league',t.name+' liga kind='+p.kind);
+  const lc=lib.get(t.to_db,t.to_db);
+  assert.ok(lc,t.to_db+' deveria estar em lib_clubs');
+  assert.strictEqual(p.club_id,lc.club_id,t.name+' deveria estar em '+t.to_db+' (lib '+lc.club_id+'), está em '+p.club+' #'+p.club_id+' / '+p.league);
+}
+
+const dep=lib.get('RC Deportivo','RC Deportivo');
+const val=lib.get('Valencia CF','Valencia CF');
+assert.strictEqual(q.get(188545).club_id,dep.club_id,'Lewandowski no Deportivo masculino');
+assert.strictEqual(q.get(228813).club_id,dep.club_id,'Aleix García no Deportivo masculino');
+assert.strictEqual(q.get(222492).club_id,val.club_id,'Sané no Valencia masculino');
+
+console.log('transfers.test.js OK',CF.initial_transfers.length,'reforços nos 58 clubes masculinos');

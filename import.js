@@ -31,13 +31,26 @@ console.log(db.prepare('select count(*) n from players').get(),db.prepare('selec
 
 // ===== Europa 3 Ligas ZC: 58 clubes do FC27 limpo + transferências iniciais =====
 const CF=JSON.parse(fs.readFileSync(__dirname+'/config/europa.json','utf8'));
+// Destino das transferências: somente os 58 clubes masculinos de lib_clubs
+// (liga oficial + gender M). Nomes iguais aos times femininos (Deportivo, Valencia, etc.) não entram.
+const findMenClub=db.prepare(`SELECT c.id,c.name,l.original_name,l.gender
+  FROM clubs c JOIN leagues l ON l.id=c.league_id
+  WHERE c.name=? AND l.original_name=? AND l.kind='league' AND l.gender='M'`);
+function menClubOf(to_db){
+  const c=CF.clubs.find(x=>x.db===to_db||x.name===to_db);
+  if(!c) return null;
+  const lg=CF.leagues.find(l=>l.key===c.league);
+  if(!lg) return null;
+  const rows=findMenClub.all(c.db,lg.fc27);
+  if(rows.length!==1) return null;
+  return rows[0];
+}
 if(CF.initial_transfers){
- const findByName=db.prepare(`SELECT c.id FROM clubs c JOIN leagues l ON l.id=c.league_id WHERE c.name=? AND l.kind='league'`);
  const mv=db.prepare('UPDATE players SET club_id=? WHERE id=?');
  const missT=[];
  db.transaction(()=>{
   for(const t of CF.initial_transfers){
-   const dest=findByName.get(t.to_db);
+   const dest=menClubOf(t.to_db);
    if(!dest){missT.push(t.to_db+' ← '+t.name);continue;}
    const cur=db.prepare('SELECT club_id FROM players WHERE id=?').get(t.player_id);
    if(!cur){missT.push('id '+t.player_id+' '+t.name);continue;}
@@ -56,16 +69,12 @@ db.exec(`CREATE TABLE lib_clubs(
   ord INT, club_id INT, name TEXT, fc27_name TEXT, country TEXT, league_key TEXT,
   squad TEXT, abbr TEXT, ovr11 REAL, ovr16 REAL, ovr18 REAL, ovr_all REAL, ovr_all_before REAL, rank INT, budget BIGINT
 )`);
-const findClub=db.prepare(`SELECT c.id,c.name,c.overall,l.original_name,l.name league
-  FROM clubs c JOIN leagues l ON l.id=c.league_id
-  WHERE c.name=? AND l.original_name=? AND l.kind='league'`);
 const upd=db.prepare('UPDATE clubs SET name=?,budget=? WHERE id=?');
 const insLib=db.prepare('INSERT INTO lib_clubs(ord,club_id,name,fc27_name,country,league_key,squad,abbr,ovr11,ovr16,ovr18,ovr_all,ovr_all_before,rank,budget) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 const miss=[];
 db.transaction(()=>{
  CF.clubs.forEach((c,i)=>{
-  const lg=CF.leagues.find(l=>l.key===c.league);
-  const row=findClub.get(c.db,lg.fc27);
+  const row=menClubOf(c.db);
   if(!row){miss.push(c.db);return;}
   upd.run(c.name,c.budget,row.id);
   insLib.run(i,row.id,c.name,c.db,c.country,c.league,c.squad,c.abbr,c.ovr11,c.ovr16,c.ovr18,c.ovr_all,c.ovr_all_before,c.rank,c.budget);
