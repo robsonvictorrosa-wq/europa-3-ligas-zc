@@ -54,13 +54,13 @@ if(CF.initial_transfers){
 }
 db.exec(`CREATE TABLE lib_clubs(
   ord INT, club_id INT, name TEXT, fc27_name TEXT, country TEXT, league_key TEXT,
-  squad TEXT, abbr TEXT, ovr11 REAL, ovr18 REAL, ovr_all REAL, ovr_all_before REAL, rank INT, budget BIGINT
+  squad TEXT, abbr TEXT, ovr11 REAL, ovr16 REAL, ovr18 REAL, ovr_all REAL, ovr_all_before REAL, rank INT, budget BIGINT
 )`);
 const findClub=db.prepare(`SELECT c.id,c.name,c.overall,l.original_name,l.name league
   FROM clubs c JOIN leagues l ON l.id=c.league_id
   WHERE c.name=? AND l.original_name=? AND l.kind='league'`);
 const upd=db.prepare('UPDATE clubs SET name=?,budget=? WHERE id=?');
-const insLib=db.prepare('INSERT INTO lib_clubs(ord,club_id,name,fc27_name,country,league_key,squad,abbr,ovr11,ovr18,ovr_all,ovr_all_before,rank,budget) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+const insLib=db.prepare('INSERT INTO lib_clubs(ord,club_id,name,fc27_name,country,league_key,squad,abbr,ovr11,ovr16,ovr18,ovr_all,ovr_all_before,rank,budget) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 const miss=[];
 db.transaction(()=>{
  CF.clubs.forEach((c,i)=>{
@@ -68,7 +68,7 @@ db.transaction(()=>{
   const row=findClub.get(c.db,lg.fc27);
   if(!row){miss.push(c.db);return;}
   upd.run(c.name,c.budget,row.id);
-  insLib.run(i,row.id,c.name,c.db,c.country,c.league,c.squad,c.abbr,c.ovr11,c.ovr18,c.ovr_all,c.ovr_all_before,c.rank,c.budget);
+  insLib.run(i,row.id,c.name,c.db,c.country,c.league,c.squad,c.abbr,c.ovr11,c.ovr16,c.ovr18,c.ovr_all,c.ovr_all_before,c.rank,c.budget);
  });
 })();
 if(miss.length){console.error('Clubes não encontrados no FC27:',miss.join(', '));process.exit(1);}

@@ -67,8 +67,8 @@ const root=path.join(__dirname,'..');
   const inter=ov.clubs.find(c=>c.name==='Inter');
   const chelsea=ov.clubs.find(c=>c.name==='Chelsea');
   assert.ok(inter&&chelsea);
-  assert.strictEqual(+inter.initial,200e6);
-  assert.strictEqual(+chelsea.initial,400e6);
+  assert.strictEqual(+inter.initial,100e6);
+  assert.strictEqual(+chelsea.initial,100e6);
 
   // admin atribui Inter ao Robshow
   const rooms=await ok('GET','/api/rooms/LIGA');
@@ -146,12 +146,13 @@ const root=path.join(__dirname,'..');
   const ut=await ok('GET',`/api/rooms/LIGA/comp/${ucl.id}/table`);
   assert.strictEqual(ut.rows.length,29,'Champions deve ter 29 times');
   assert.ok(ut.rows.some(x=>x.name==='Inter'),'Inter na Champions');
-  assert.ok(ut.rows.some(x=>x.name==='Crystal Palace'),'Palace entra na Champions na 1ª temporada (média do elenco completo)');
+  assert.ok(ut.rows.some(x=>x.name==='Aston Villa'),'Villa entra na Champions na 1ª temporada (média dos 16)');
+  assert.ok(ut.rows.some(x=>x.name==='AFC Bournemouth'),'Bournemouth entra na Champions na 1ª temporada');
 
   const el=season.competitions.find(c=>c.kind==='el');
   const et=await ok('GET',`/api/rooms/LIGA/comp/${el.id}/table`);
   assert.strictEqual(et.rows.length,29);
-  assert.ok(et.rows.some(x=>x.name==='Aston Villa'));
+  assert.ok(et.rows.some(x=>x.name==='Crystal Palace'));
 
   // avançar até a 1ª jornada de copa (md 25 no plano: depois de 16 ligas + 8 europe = 24, depois prelim 1)
   // Já estamos no md 3. Faltam 22 até a prelim (md 25).

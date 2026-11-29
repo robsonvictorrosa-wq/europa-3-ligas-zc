@@ -63,7 +63,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
 
  function cupSeedIds(leagueKey,tables,uniOvr){
   if(tables&&tables[leagueKey])return tables[leagueKey].slice().sort((a,b)=>a.pos-b.pos).map(x=>x.club_id);
-  return uni.prepare('SELECT club_id FROM lib_clubs WHERE league_key=? ORDER BY ovr_all DESC, ovr18 DESC, ovr11 DESC, name').all(leagueKey).map(x=>x.club_id);
+  return uni.prepare('SELECT club_id FROM lib_clubs WHERE league_key=? ORDER BY ovr16 DESC, ovr11 DESC, name').all(leagueKey).map(x=>x.club_id);
  }
 
  // ---------- iniciar temporada ----------

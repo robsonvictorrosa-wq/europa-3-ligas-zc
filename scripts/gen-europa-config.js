@@ -25,7 +25,6 @@ const LEAGUES=[
  {key:'sa',name:'Serie A',country:'Itália',fc27:'Serie A Enilive',cup:'Coppa Italia',n:18,ucl:9}
 ];
 const KEEP_IN=new Set(['Frosinone Calcio']);
-const STEP=100e6, CAP=1000e6;
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;}
 function r2(x){return Math.round(x*100)/100;}
 function strip(n){return String(n||'').replace(/\s*\*+\s*$/,'').replace(/\*/g,'');}
@@ -204,28 +203,33 @@ function oversOf(ids){
 
 for(const c of after){
   const ov=oversOf(c.ids);
+  if(ov.length<16) throw new Error(c.db+' tem menos de 16 jogadores');
   c.n_players=c.ids.length;
   c.ovr11_raw=avg(ov.slice(0,11));
+  c.ovr16_raw=avg(ov.slice(0,16));
   c.ovr18_raw=avg(ov.slice(0,18));
   c.ovr_all_raw=avg(ov);
 }
 
-after.sort((a,b)=>b.ovr_all_raw-a.ovr_all_raw||b.ovr18_raw-a.ovr18_raw||b.ovr11_raw-a.ovr11_raw||a.name.localeCompare(b.name,'pt'));
-const maxO=after[0].ovr_all_raw, minO=after[after.length-1].ovr_all_raw;
-if(!(maxO>minO)) throw new Error('escala de over degenerada');
-function budgetOf(ovr){
-  const t=(maxO-ovr)/(maxO-minO); // 0 melhor, 1 pior
-  return Math.min(CAP, Math.max(0, Math.round(t*10)*STEP));
+after.sort((a,b)=>b.ovr16_raw-a.ovr16_raw||b.ovr11_raw-a.ovr11_raw||a.name.localeCompare(b.name,'pt'));
+const BANDS=[[1,5,0],[6,9,100e6],[10,13,200e6],[14,17,300e6],[18,21,400e6],[22,31,500e6],[32,35,600e6],[36,39,700e6],[40,43,800e6],[44,48,900e6],[49,58,1000e6]];
+function budgetOfRank(rank){
+  const b=BANDS.find(([a,z])=>rank>=a&&rank<=z);
+  if(!b) throw new Error('rank sem faixa: '+rank);
+  return b[2];
 }
+const expected=BANDS.reduce((s,[a,z])=>s+(z-a+1),0);
+if(expected!==58) throw new Error('faixas deveriam somar 58, somam '+expected);
 
 after.forEach((c,i)=>{
   c.rank=i+1;
   c.ovr11=r2(c.ovr11_raw);
+  c.ovr16=r2(c.ovr16_raw);
   c.ovr18=r2(c.ovr18_raw);
   c.ovr_all=r2(c.ovr_all_raw);
   c.ovr_all_before=r2(c.ovr_all_before_raw);
-  c.budget=budgetOf(c.ovr_all_raw);
-  delete c.ovr11_raw; delete c.ovr18_raw; delete c.ovr_all_raw; delete c.ovr_all_before_raw; delete c.ids;
+  c.budget=budgetOfRank(c.rank);
+  delete c.ovr11_raw; delete c.ovr16_raw; delete c.ovr18_raw; delete c.ovr_all_raw; delete c.ovr_all_before_raw; delete c.ids;
 });
 
 const europe={ucl:[],el:[]};
@@ -237,7 +241,7 @@ for(const lg of LEAGUES){
 }
 
 const out={
-  _doc:'Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026). Nomes de exibição: Inter, Milan e Atalanta. 58 clubes: Premier League e La Liga com 20, Serie A com 18 (Frosinone fica; Monza e Lecce fora). Verba: média do elenco completo após os reforços; o maior over recebe €0, o menor €1 bi, os demais em faixas de €100 mi na escala linear entre os dois.',
+  _doc:'Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026). Nomes de exibição: Inter, Milan e Atalanta. 58 clubes: Premier League e La Liga com 20, Serie A com 18 (Frosinone fica; Monza e Lecce fora). Over do clube: média dos 16 maiores overs após os reforços (desempate pelos 11). Verba por faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–58 €1 bi.',
   name:'Europa 3 Ligas ZC',
   default_budget:20e6,
   default_wage_budget:400000,
@@ -252,7 +256,7 @@ const out={
     {from:4,to:8,amount:20e6},{from:9,to:10,amount:10e6},{from:11,to:20,amount:0}
   ],
   _doc_prizes:'Premiação por posição em cada liga nacional (provisória, no molde do ZC 50; na Serie A o 19º e o 20º não existem). Copas e europeias ainda sem prêmio de título nesta etapa.',
-  _doc_budget:'Verba inicial (Robson 29/11/2026): over = média de todos os jogadores do elenco após as transferências iniciais. O clube de maior média recebe €0 e o de menor recebe €1 bi. Os demais recebem o valor linear entre esses extremos, arredondado para múltiplos de €100 mi (faixas 0, 100 mi, …, 1 bi).',
+  _doc_budget:'Verba inicial (Robson 29/11/2026): over = média dos 16 maiores overs do elenco após as transferências iniciais (desempate: média dos 11). Os 58 clubes entram em faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–58 €1 bi.',
   season1_europe:europe,
   removed_clubs:removed,
   initial_transfers:TRANSFERS,
@@ -263,13 +267,12 @@ console.log('clubs',after.length,'removed',removed.map(c=>c.name).join(', '));
 console.log('transfers',TRANSFERS.length);
 console.log('UCL',europe.ucl.join(', '));
 console.log('EL',europe.el.join(', '));
-console.log('over escala max',r2(maxO),'min',r2(minO));
-console.log('melhor',after[0].name,after[0].ovr_all,'€'+(after[0].budget/1e6)+'mi');
-console.log('pior',after[after.length-1].name,after[after.length-1].ovr_all,'€'+(after[after.length-1].budget/1e6)+'mi');
+console.log('melhor',after[0].rank,after[0].name,'ovr16',after[0].ovr16,'€'+(after[0].budget/1e6)+'mi');
+console.log('pior',after[after.length-1].rank,after[after.length-1].name,'ovr16',after[after.length-1].ovr16,'€'+(after[after.length-1].budget/1e6)+'mi');
 console.log('total €'+(after.reduce((s,c)=>s+c.budget,0)/1e6)+'mi');
 for(const lg of LEAGUES){
   console.log('\n== '+lg.name+' ==');
   for(const c of after.filter(x=>x.league===lg.key).sort((a,b)=>a.rank-b.rank)){
-    console.log(c.rank+'.',c.name,'antes',c.ovr_all_before,'depois',c.ovr_all,'€'+(c.budget/1e6)+'mi');
+    console.log(c.rank+'.',c.name,'ovr16',c.ovr16,'ovr11',c.ovr11,'€'+(c.budget/1e6)+'mi');
   }
 }

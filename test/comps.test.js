@@ -89,14 +89,17 @@ assert.strictEqual(CF.clubs.filter(c=>c.league==='sa').length,18);
 assert.strictEqual(CF.season1_europe.ucl.length,29);
 assert.strictEqual(CF.season1_europe.el.length,29);
 assert.ok(CF.season1_europe.ucl.includes('Inter'));
-assert.ok(CF.season1_europe.ucl.includes('Crystal Palace'));
-assert.ok(CF.season1_europe.el.includes('Aston Villa'));
+assert.ok(CF.season1_europe.ucl.includes('Aston Villa'));
+assert.ok(CF.season1_europe.ucl.includes('AFC Bournemouth'));
+assert.ok(CF.season1_europe.el.includes('Crystal Palace'));
 assert.ok(CF.initial_transfers.some(t=>t.player_id===255253&&t.to_db==='Frosinone Calcio'));
 assert.ok(CF.initial_transfers.some(t=>t.name==='Leandro Trossard'&&t.to_db==='Málaga CF'));
 assert.ok(!CF.initial_transfers.some(t=>t.name==='Bradley Barcola'));
 assert.ok(!CF.initial_transfers.some(t=>/Benzema/i.test(t.name)));
+assert.strictEqual(CF.clubs.find(c=>c.name==='Real Madrid').budget,0);
 assert.strictEqual(CF.clubs.find(c=>c.name==='Arsenal').budget,0);
 assert.strictEqual(CF.clubs.find(c=>c.name==='Málaga CF').budget,1000e6);
+assert.strictEqual(CF.clubs.find(c=>c.name==='Venezia FC').budget,1000e6);
 
 function tableOf(ids){return ids.map((club_id,i)=>({club_id,pos:i+1}));}
 function leagueIds(prefix,n){return [...Array(n)].map((_,i)=>prefix*100+(i+1));}

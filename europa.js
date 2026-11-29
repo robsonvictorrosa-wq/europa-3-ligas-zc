@@ -40,7 +40,7 @@ function penalties(r=Math.random){let a=0,b=0;for(let i=0;i<5;i++){if(r()<.75)a+
 function winners(prev,stage){return prev.filter(m=>m.stage===stage&&m.winner).map(m=>({club:m.winner,tie:m.tie}));}
 function decideTie(ms,last,r=Math.random){const a=last.home,b=last.away;let ga=0,gb=0;for(const m of ms){if(m.home===a){ga+=m.hg;gb+=m.ag}else{ga+=m.ag;gb+=m.hg}}
  if(ga!==gb)return {winner:ga>gb?a:b,agg:[ga,gb],pens:null};const p=penalties(r);return {winner:p[0]>p[1]?a:b,agg:[ga,gb],pens:p.join('-')};}
-// Qualificação europeia. season=1: os 10 (Premier e La Liga) ou 9 (Serie A) de maior média do elenco completo.
+// Qualificação europeia. season=1: os 10 (Premier e La Liga) ou 9 (Serie A) de maior média dos 16 melhores overs (desempate pelos 11).
 // Da 2ª em diante: top 10/10/9 da tabela, com vaga garantida na Champions para o campeão da Champions
 // e o campeão da copa nacional de cada país. Quem está fora do corte toma a vaga do último classificado
 // da liga dele (e do anterior, se forem dois), pulando quem já tiver vaga garantida. Sempre 29/29.
@@ -73,7 +73,7 @@ function qualifyEurope(opts={}){
    ucl.push(...kept,...outside);
    el.push(...ordered.filter(id=>!kept.includes(id)&&!outside.includes(id)));
   }else{
-   const rows=(uni?uni.prepare('SELECT club_id,ovr_all,ovr18,ovr11 FROM lib_clubs WHERE league_key=? ORDER BY ovr_all DESC, ovr18 DESC, ovr11 DESC, name').all(lg.key):clubsOf(lg.key).sort((a,b)=>(b.ovr_all-a.ovr_all)||(b.ovr18-a.ovr18)||(b.ovr11-a.ovr11)||a.name.localeCompare(b.name,'pt')).map(c=>({club_id:c.id})));
+   const rows=(uni?uni.prepare('SELECT club_id,ovr16,ovr11 FROM lib_clubs WHERE league_key=? ORDER BY ovr16 DESC, ovr11 DESC, name').all(lg.key):clubsOf(lg.key).sort((a,b)=>(b.ovr16-a.ovr16)||(b.ovr11-a.ovr11)||a.name.localeCompare(b.name,'pt')).map(c=>({club_id:c.id})));
    ordered=rows.map(r=>r.club_id??r.id);
    ucl.push(...ordered.slice(0,slots));
    el.push(...ordered.slice(slots,need));
