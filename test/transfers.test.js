@@ -26,4 +26,17 @@ assert.strictEqual(q.get(188545).club_id,dep.club_id,'Lewandowski no Deportivo m
 assert.strictEqual(q.get(228813).club_id,dep.club_id,'Aleix García no Deportivo masculino');
 assert.strictEqual(q.get(222492).club_id,val.club_id,'Sané no Valencia masculino');
 
+
+// Mané e Bounou cancelados: voltam aos clubes de origem, não ao Ipswich
+const ips=lib.get('Ipswich Town','Ipswich Town');
+for(const [id,name] of [[208722,'Sadio Mané'],[209981,'Yassine Bounou']]){
+  const p=q.get(id);
+  assert.ok(p, name+' no game.db');
+  assert.notStrictEqual(p.club_id,ips.club_id,name+' não deveria estar no Ipswich');
+  assert.strictEqual(p.gender,'M',name+' no clube masculino de origem');
+}
+assert.strictEqual(q.get(275298).club_id,ips.club_id,'Pavlović no Ipswich');
+assert.strictEqual(q.get(225645).club_id,ips.club_id,'Arrascaeta no Ipswich');
+assert.strictEqual(q.get(246147).club_id,val.club_id,'Greenwood no Valencia');
+
 console.log('transfers.test.js OK',CF.initial_transfers.length,'reforços nos 58 clubes masculinos');

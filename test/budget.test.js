@@ -53,4 +53,12 @@ assert.ok(after['Frosinone Calcio'].includes(255253),'Vitinha no Frosinone');
 assert.ok(after['Málaga CF'].includes(207421),'Trossard no Málaga');
 for(const n of ['US Lecce','AC Monza']) assert.ok(!CF.clubs.find(c=>c.name===n));
 for(const n of ['Hull City','Coventry City','R. Racing Club','Málaga CF','Frosinone Calcio']) assert.ok(CF.clubs.find(c=>c.name===n));
+
+assert.ok(after['Ipswich Town'].includes(275298),'Pavlović no Ipswich');
+assert.ok(after['Ipswich Town'].includes(225645),'Arrascaeta no Ipswich');
+assert.ok(!after['Ipswich Town'].includes(208722),'Mané saiu do Ipswich');
+assert.ok(!after['Ipswich Town'].includes(209981),'Bounou saiu do Ipswich');
+assert.ok(after['Valencia CF'].includes(246147),'Greenwood no Valencia');
+assert.ok(after['Valencia CF'].includes(222492),'Sané no Valencia');
+assert.ok(!CF.initial_transfers.some(t=>t.to_db==='Ipswich Town'&&/Mané|Bounou/i.test(t.name)));
 console.log('budget.test.js ok',CF.clubs.length,'clubes, total €31900 mi');

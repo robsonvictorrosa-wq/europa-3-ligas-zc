@@ -94,11 +94,12 @@ const TRANSFERS=[
  // Sassuolo
  {player_id:212228,name:'Ivan Toney',overall:83,pos:'ATA',from:'Al Ahli',from_league:'ROSHN Saudi League',to_db:'Sassuolo'},
  {player_id:232656,name:'Theo Hernández',overall:82,pos:'LE',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Sassuolo'},
- // Ipswich
- {player_id:208722,name:'Sadio Mané',overall:82,pos:'ME',from:'Al Nassr',from_league:'ROSHN Saudi League',to_db:'Ipswich Town'},
- {player_id:209981,name:'Yassine Bounou',overall:82,pos:'GOL',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Ipswich Town'},
- // Valencia (Benzema não existe no FC27)
+ // Ipswich (Robson 29/11/2026: cancela Mané e Bounou; entram Pavlović e Arrascaeta)
+ {player_id:275298,name:'Aleksandar Pavlović',overall:83,pos:'VOL',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Ipswich Town'},
+ {player_id:225645,name:'Giorgian De Arrascaeta',overall:83,pos:'MEI',from:'Sem Clube',from_league:null,to_db:'Ipswich Town'},
+ // Valencia (Benzema não existe no FC27; Greenwood entra no lugar)
  {player_id:222492,name:'Leroy Sané',overall:80,pos:'MD',from:'Galatasaray SK',from_league:'Trendyol Süper Lig',to_db:'Valencia CF'},
+ {player_id:246147,name:'Mason Greenwood',overall:83,pos:'MD',from:'Fenerbahçe SK',from_league:'Trendyol Süper Lig',to_db:'Valencia CF',replaces:'Karim Benzema'},
  // Bologna, Fiorentina, Fulham, Leeds, Celta, Osasuna, Rayo, Lazio, Bournemouth
  {player_id:167495,name:'Manuel Neuer',overall:81,pos:'GOL',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Bologna FC'},
  {player_id:234236,name:'Patrik Schick',overall:83,pos:'ATA',from:'Leverkusen',from_league:'Bundesliga',to_db:'ACF Fiorentina'},

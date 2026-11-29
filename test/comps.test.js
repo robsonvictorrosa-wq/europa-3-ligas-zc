@@ -96,6 +96,13 @@ assert.ok(CF.initial_transfers.some(t=>t.player_id===255253&&t.to_db==='Frosinon
 assert.ok(CF.initial_transfers.some(t=>t.name==='Leandro Trossard'&&t.to_db==='Málaga CF'));
 assert.ok(!CF.initial_transfers.some(t=>t.name==='Bradley Barcola'));
 assert.ok(!CF.initial_transfers.some(t=>/Benzema/i.test(t.name)));
+assert.ok(CF.initial_transfers.some(t=>t.player_id===275298&&t.to_db==='Ipswich Town'));
+assert.ok(CF.initial_transfers.some(t=>t.player_id===225645&&t.to_db==='Ipswich Town'));
+assert.ok(CF.initial_transfers.some(t=>t.player_id===246147&&t.to_db==='Valencia CF'));
+assert.ok(!CF.initial_transfers.some(t=>t.to_db==='Ipswich Town'&&(t.player_id===208722||t.player_id===209981)));
+assert.strictEqual(CF.clubs.find(c=>c.name==='Valencia CF').budget,700e6);
+assert.strictEqual(CF.clubs.find(c=>c.name==='Ipswich Town').budget,700e6);
+
 assert.strictEqual(CF.clubs.find(c=>c.name==='Real Madrid').budget,0);
 assert.strictEqual(CF.clubs.find(c=>c.name==='Arsenal').budget,0);
 assert.strictEqual(CF.clubs.find(c=>c.name==='Málaga CF').budget,1000e6);
