@@ -1,4 +1,4 @@
-// Temporada: 3 ligas (34 rodadas), 3 copas nacionais e 2 europeias, avançadas por jornada global.
+// Temporada: Premier/La Liga 38 rodadas, Serie A 34, 3 copas nacionais e 2 europeias, avançadas por jornada global.
 const S=require('./sim'),E=require('./europa'),C=require('./comps'),{resenha}=require('./resenha');
 module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  E.loadClubs(uni);
@@ -63,7 +63,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
 
  function cupSeedIds(leagueKey,tables,uniOvr){
   if(tables&&tables[leagueKey])return tables[leagueKey].slice().sort((a,b)=>a.pos-b.pos).map(x=>x.club_id);
-  return uni.prepare('SELECT club_id FROM lib_clubs WHERE league_key=? ORDER BY ovr18 DESC, ovr11 DESC, name').all(leagueKey).map(x=>x.club_id);
+  return uni.prepare('SELECT club_id FROM lib_clubs WHERE league_key=? ORDER BY ovr_all DESC, ovr18 DESC, ovr11 DESC, name').all(leagueKey).map(x=>x.club_id);
  }
 
  // ---------- iniciar temporada ----------
@@ -91,7 +91,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    }
    const comps={};
    for(const lg of E.LEAGUES){
-    comps['league_'+lg.key]=await mkComp('league',lg.name,C.LEAGUE_ROUNDS,lg.key);
+    comps['league_'+lg.key]=await mkComp('league',lg.name,C.leagueRounds(lg.key),lg.key);
     const rounds=nat[lg.key];
     const vals=[];rounds.forEach((g,i)=>g.forEach(([h,a])=>vals.push([comps['league_'+lg.key].id,i+1,h,a,'league',0,null,false])));
     await insertMatches(c,vals);
@@ -170,7 +170,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   const gamesFor=step=>{
    const out=[];
    const push=(home,away,extra={})=>out.push({home,away,home_name:byId[home]||club(home)?.name,away_name:byId[away]||club(away)?.name,...extra});
-   if(step.kind==='league'){for(const lg of E.LEAGUES){const rnd=(fx.leagues||{})[lg.key];const g=rnd&&rnd[step.round-1];if(g)for(const [h,a] of g)push(h,a,{comp:lg.name,league_key:lg.key});}}
+   if(step.kind==='league'){for(const lg of E.LEAGUES){const rn=step.rounds?step.rounds[lg.key]:step.round;if(!rn)continue;const rnd=(fx.leagues||{})[lg.key];const g=rnd&&rnd[rn-1];if(g)for(const [h,a] of g)push(h,a,{comp:lg.name,league_key:lg.key});}}
    return out;
   };
   s.json({status:room.status,current_matchday:room.current_matchday||0,total:C.TOTAL_MD,mid:C.MID_MD,
@@ -202,9 +202,9 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  app.use('/api/rooms/:code/comp/:id',(r,s,n)=>/^\d+$/.test(r.params.id)?n():s.status(404).json({error:'Competição não encontrada'}));
 
  app.get('/api/rooms/:code/comp/:id/table',auth,wrap(async(r,s)=>{const room=await member(r);const [comp]=await q('SELECT * FROM competitions WHERE id=$1 AND room_id=$2',[r.params.id,room.id]);if(!comp)throw fail('Competição não encontrada',404);
-  const view=r.query.view;const t1=comp.kind==='league'?E.TURNO1_END():(comp.kind==='ucl'||comp.kind==='el'?C.EUROPE_LP_ROUNDS:0);const lr=comp.kind==='league'?C.LEAGUE_ROUNDS:(comp.kind==='ucl'||comp.kind==='el'?C.EUROPE_LP_ROUNDS:0);
+  const view=r.query.view;const t1=comp.kind==='league'?E.turno1End(comp.league_key):(comp.kind==='ucl'||comp.kind==='el'?C.EUROPE_LP_ROUNDS:0);const lr=comp.kind==='league'?C.leagueRounds(comp.league_key):(comp.kind==='ucl'||comp.kind==='el'?C.EUROPE_LP_ROUNDS:0);
   const opts={};if(view==='home')opts.side='home';if(view==='away')opts.side='away';if(view==='turno1'){opts.roundFrom=1;opts.roundTo=t1;}if(view==='turno2'){opts.roundFrom=t1+1;opts.roundTo=lr;}
-  if(comp.kind==='league')opts.zones=true,opts.zoneFn=E.leagueZone;
+  if(comp.kind==='league')opts.zones=true,opts.zoneFn=pos=>E.leagueZone(pos,comp.league_key);
   if(comp.kind==='ucl'||comp.kind==='el')opts.zones=true,opts.zoneFn=pos=>pos<=8?'r16':pos<=24?'playoff':null;
   const ids=comp.league_key?clubsByLeague()[comp.league_key]:(await q("SELECT DISTINCT home id FROM matches WHERE comp_id=$1 AND stage='league' UNION SELECT DISTINCT away FROM matches WHERE comp_id=$1 AND stage='league'",[comp.id])).map(x=>x.id);
   const ms=await q("SELECT * FROM matches WHERE comp_id=$1 AND stage='league'",[comp.id]);
@@ -354,7 +354,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    if(room.fixtures&&typeof room.fixtures==='string')try{room.fixtures=JSON.parse(room.fixtures);}catch(e){}
    await ensureKo(c,room,step,comps);
    const targets=[];
-   if(step.kind==='league'){for(const lg of E.LEAGUES){const comp=comps.find(x=>x.kind==='league'&&x.league_key===lg.key);if(comp)targets.push({comp,round:step.round,stage:'league',leg:0});}}
+   if(step.kind==='league'){for(const lg of E.LEAGUES){const rn=step.rounds?step.rounds[lg.key]:step.round;if(!rn)continue;const comp=comps.find(x=>x.kind==='league'&&x.league_key===lg.key);if(comp)targets.push({comp,round:rn,stage:'league',leg:0});}}
    if(step.kind==='europe_lp'){for(const kind of ['ucl','el']){const comp=comps.find(x=>x.kind===kind);if(comp)targets.push({comp,round:step.round,stage:'league',leg:0});}}
    if(step.kind==='cup'){for(const lg of E.LEAGUES){const comp=comps.find(x=>x.kind==='cup'&&x.league_key===lg.key);if(comp)targets.push({comp,round:null,stage:step.stage,leg:step.leg});}}
    if(step.kind==='europe_ko'){for(const kind of ['ucl','el']){const comp=comps.find(x=>x.kind===kind);if(comp)targets.push({comp,round:null,stage:step.stage,leg:step.leg});}}

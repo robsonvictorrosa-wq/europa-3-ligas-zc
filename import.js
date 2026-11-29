@@ -1,4 +1,4 @@
-// Importa data/fc27.json.gz -> data/game.db (universo limpo) e aplica os 54 clubes do Europa 3 Ligas ZC.
+// Importa data/fc27.json.gz -> data/game.db (universo limpo) e aplica os 58 clubes do Europa 3 Ligas ZC e as transferências iniciais.
 const fs=require('fs'),D=require('better-sqlite3'),path=require('path');
 const src=JSON.parse(require('zlib').gunzipSync(fs.readFileSync(__dirname+'/data/fc27.json.gz')).toString('utf8'));
 if(fs.existsSync(__dirname+'/data/game.db'))fs.unlinkSync(__dirname+'/data/game.db');
@@ -29,17 +29,38 @@ db.exec(`UPDATE clubs SET n_players=(SELECT count(*) FROM players WHERE club_id=
  budget=(SELECT coalesce(sum(market_value),0)/8 FROM players WHERE club_id=clubs.id)`);
 console.log(db.prepare('select count(*) n from players').get(),db.prepare('select count(*) n from clubs').get(),db.prepare('select count(*) n from leagues').get());
 
-// ===== Europa 3 Ligas ZC: 54 clubes do FC27 limpo (sem migrações do ZC 50) =====
+// ===== Europa 3 Ligas ZC: 58 clubes do FC27 limpo + transferências iniciais =====
 const CF=JSON.parse(fs.readFileSync(__dirname+'/config/europa.json','utf8'));
+if(CF.initial_transfers){
+ const findByName=db.prepare(`SELECT c.id FROM clubs c JOIN leagues l ON l.id=c.league_id WHERE c.name=? AND l.kind='league'`);
+ const mv=db.prepare('UPDATE players SET club_id=? WHERE id=?');
+ const missT=[];
+ db.transaction(()=>{
+  for(const t of CF.initial_transfers){
+   const dest=findByName.get(t.to_db);
+   if(!dest){missT.push(t.to_db+' ← '+t.name);continue;}
+   const cur=db.prepare('SELECT club_id FROM players WHERE id=?').get(t.player_id);
+   if(!cur){missT.push('id '+t.player_id+' '+t.name);continue;}
+   mv.run(dest.id,t.player_id);
+  }
+ })();
+ if(missT.length){console.error('Transferências iniciais falharam:',missT.join(', '));process.exit(1);}
+ db.exec(`UPDATE clubs SET n_players=(SELECT count(*) FROM players WHERE club_id=clubs.id),
+  squad_value=(SELECT coalesce(sum(market_value),0) FROM players WHERE club_id=clubs.id),
+  wage_bill=(SELECT coalesce(sum(wage),0) FROM players WHERE club_id=clubs.id),
+  overall=(SELECT round(avg(overall),1) FROM (SELECT overall FROM players WHERE club_id=clubs.id AND overall IS NOT NULL ORDER BY overall DESC LIMIT 11)),
+  budget=(SELECT coalesce(sum(market_value),0)/8 FROM players WHERE club_id=clubs.id)`);
+ console.log('transferências iniciais:',CF.initial_transfers.length);
+}
 db.exec(`CREATE TABLE lib_clubs(
   ord INT, club_id INT, name TEXT, fc27_name TEXT, country TEXT, league_key TEXT,
-  squad TEXT, abbr TEXT, ovr11 REAL, ovr18 REAL, rank INT, budget BIGINT
+  squad TEXT, abbr TEXT, ovr11 REAL, ovr18 REAL, ovr_all REAL, ovr_all_before REAL, rank INT, budget BIGINT
 )`);
 const findClub=db.prepare(`SELECT c.id,c.name,c.overall,l.original_name,l.name league
   FROM clubs c JOIN leagues l ON l.id=c.league_id
   WHERE c.name=? AND l.original_name=? AND l.kind='league'`);
 const upd=db.prepare('UPDATE clubs SET name=?,budget=? WHERE id=?');
-const insLib=db.prepare('INSERT INTO lib_clubs(ord,club_id,name,fc27_name,country,league_key,squad,abbr,ovr11,ovr18,rank,budget) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
+const insLib=db.prepare('INSERT INTO lib_clubs(ord,club_id,name,fc27_name,country,league_key,squad,abbr,ovr11,ovr18,ovr_all,ovr_all_before,rank,budget) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 const miss=[];
 db.transaction(()=>{
  CF.clubs.forEach((c,i)=>{
@@ -47,7 +68,7 @@ db.transaction(()=>{
   const row=findClub.get(c.db,lg.fc27);
   if(!row){miss.push(c.db);return;}
   upd.run(c.name,c.budget,row.id);
-  insLib.run(i,row.id,c.name,c.db,c.country,c.league,c.squad,c.abbr,c.ovr11,c.ovr18,c.rank,c.budget);
+  insLib.run(i,row.id,c.name,c.db,c.country,c.league,c.squad,c.abbr,c.ovr11,c.ovr18,c.ovr_all,c.ovr_all_before,c.rank,c.budget);
  });
 })();
 if(miss.length){console.error('Clubes não encontrados no FC27:',miss.join(', '));process.exit(1);}

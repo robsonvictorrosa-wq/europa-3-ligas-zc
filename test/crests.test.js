@@ -9,8 +9,8 @@ const CREST=Function('return '+m[1])();
 const CF=JSON.parse(fs.readFileSync(path.join(__dirname,'../config/europa.json'),'utf8'));
 const db=new Database(path.join(__dirname,'../data/game.db'),{readonly:true});
 const clubs=db.prepare('SELECT club_id,name FROM lib_clubs').all();
-assert.strictEqual(clubs.length,54);
-assert.strictEqual(CF.removed_clubs.length,6);
+assert.strictEqual(clubs.length,58);
+assert.strictEqual(CF.removed_clubs.length,2);
 for(const c of clubs){
   assert.strictEqual(CREST[c.name],c.club_id,'mapa '+c.name);
   const f=path.join(__dirname,'../public/crests',c.club_id+'.png');
@@ -26,4 +26,4 @@ for(const r of CF.removed_clubs){
   assert.ok(fs.statSync(f).size>800,'escudo pequeno '+r.name);
   assert.ok(!clubs.some(c=>c.name===r.name),'removido ainda em lib_clubs '+r.name);
 }
-console.log('crests.test.js OK 54 clubes');
+console.log('crests.test.js OK 58 clubes');

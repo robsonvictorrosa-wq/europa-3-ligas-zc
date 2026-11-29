@@ -1,4 +1,6 @@
 // Gera config/europa.json a partir do fc27.json.gz (somente leitura da base).
+// 58 clubes: Premier e La Liga com 20, Serie A com 18 (Frosinone fica; Monza e Lecce fora).
+// Aplica as transferências iniciais do sorteio e calcula verba pela média do elenco completo.
 const fs=require('fs'),zlib=require('zlib'),path=require('path');
 const ROOT=path.join(__dirname,'..');
 const src=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT,'data/fc27.json.gz'))).toString('utf8'));
@@ -15,24 +17,126 @@ const ABR={
  'Lombardia FC':'INT','AS Roma':'ROM','SSC Napoli':'NAP','Milano FC':'MIL','Juventus FC':'JUV','Bergamo Calcio':'ATA',
  'Como 1907':'COM','SS Lazio':'LAZ','ACF Fiorentina':'FIO','Bologna FC':'BOL','Torino FC':'TOR','Sassuolo':'SAS',
  'Udinese Calcio':'UDI','Genoa CFC':'GEN','Venezia FC':'VEN','Parma Calcio':'PAR','Cagliari Calcio':'CAG',
- 'AC Monza':'MON','US Lecce':'LEC','Frosinone Calcio':'FRO'
+ 'Frosinone Calcio':'FRO'
 };
 const LEAGUES=[
- {key:'pl',name:'Premier League',country:'Inglaterra',fc27:'Premier League',cup:'FA Cup'},
- {key:'ll',name:'La Liga',country:'Espanha',fc27:'LALIGA EA SPORTS',cup:'Copa del Rey'},
- {key:'sa',name:'Serie A',country:'Itália',fc27:'Serie A Enilive',cup:'Coppa Italia'}
+ {key:'pl',name:'Premier League',country:'Inglaterra',fc27:'Premier League',cup:'FA Cup',n:20,ucl:10},
+ {key:'ll',name:'La Liga',country:'Espanha',fc27:'LALIGA EA SPORTS',cup:'Copa del Rey',n:20,ucl:10},
+ {key:'sa',name:'Serie A',country:'Itália',fc27:'Serie A Enilive',cup:'Coppa Italia',n:18,ucl:9}
 ];
-// Verba (Robson 23/11/2026): over = média dos 18 maiores do elenco inicial (desempate: média dos 11).
-// Melhor clube (Real Madrid) = €0; €37,5 mi por ponto abaixo; arredonda a múltiplo de €25 mi; teto €500 mi.
-const RATE=37.5e6, STEP=25e6, CAP=500e6;
+const KEEP_IN=new Set(['Frosinone Calcio']);
+const STEP=100e6, CAP=1000e6;
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;}
 function r2(x){return Math.round(x*100)/100;}
-function budgetOf(ovr18,top){return Math.min(CAP, Math.round(((top-ovr18)*RATE)/STEP)*STEP);}
+function strip(n){return String(n||'').replace(/\s*\*+\s*$/,'').replace(/\*/g,'');}
+
+// Transferências iniciais (IDs do FC27). Barcola desconsiderado: no lugar, Leandro Trossard (PE, 82) —
+// não há no FC27 nenhum PE de overall 85 fora dos 58 clubes e da lista do sorteio.
+// Hull e Coventry: não restou nenhum 85+ fora das 3 ligas e do sorteio; entram os 6 de maior over disponíveis, posições variadas.
+const TRANSFERS=[
+ // Frosinone
+ {player_id:255253,name:'Vitinha',overall:90,pos:'MC',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Frosinone Calcio'},
+ {player_id:212622,name:'Joshua Kimmich',overall:88,pos:'VOL',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Frosinone Calcio'},
+ {player_id:232293,name:'Victor Osimhen',overall:85,pos:'ATA',from:'Galatasaray SK',from_league:'Trendyol Süper Lig',to_db:'Frosinone Calcio'},
+ // Málaga (Trossard no lugar de Barcola)
+ {player_id:231443,name:'Ousmane Dembélé',overall:90,pos:'ATA',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Málaga CF'},
+ {player_id:241084,name:'Luis Díaz',overall:88,pos:'ME',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Málaga CF'},
+ {player_id:207421,name:'Leandro Trossard',overall:82,pos:'PE',from:'Beşiktaş JK',from_league:'Trendyol Süper Lig',to_db:'Málaga CF',replaces:'Bradley Barcola'},
+ // Elche
+ {player_id:202126,name:'Harry Kane',overall:90,pos:'ATA',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Elche CF'},
+ {player_id:235212,name:'Achraf Hakimi',overall:88,pos:'LD',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Elche CF'},
+ {player_id:234577,name:'Diogo Costa',overall:86,pos:'GOL',from:'FC Porto',from_league:'Liga Portugal',to_db:'Elche CF'},
+ // Racing
+ {player_id:247827,name:'Michael Olise',overall:90,pos:'MD',from:'FC Bayern München',from_league:'Bundesliga',to_db:'R. Racing Club'},
+ {player_id:272834,name:'João Neves',overall:88,pos:'MC',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'R. Racing Club'},
+ {player_id:215441,name:'Serhou Guirassy',overall:85,pos:'ATA',from:'Borussia Dortmund',from_league:'Bundesliga',to_db:'R. Racing Club'},
+ // Parma
+ {player_id:247635,name:'Khvicha Kvaratskhelia',overall:89,pos:'PE',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Parma Calcio'},
+ {player_id:229558,name:'Dayot Upamecano',overall:87,pos:'ZAG',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Parma Calcio'},
+ {player_id:225375,name:'Konrad Laimer',overall:85,pos:'LD',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Parma Calcio'},
+ // Udinese
+ {player_id:252145,name:'Nuno Mendes',overall:89,pos:'LE',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Udinese Calcio'},
+ {player_id:207865,name:'Marquinhos',overall:87,pos:'ZAG',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Udinese Calcio'},
+ {player_id:244176,name:'Deniz Undav',overall:85,pos:'ATA',from:'VfB Stuttgart',from_league:'Bundesliga',to_db:'Udinese Calcio'},
+ // Cagliari
+ {player_id:256196,name:'Willian Pacho',overall:89,pos:'ZAG',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Cagliari Calcio'},
+ {player_id:235073,name:'Gregor Kobel',overall:87,pos:'GOL',from:'Borussia Dortmund',from_league:'Bundesliga',to_db:'Cagliari Calcio'},
+ {player_id:246863,name:'Felix Nmecha',overall:85,pos:'MC',from:'Borussia Dortmund',from_league:'Bundesliga',to_db:'Cagliari Calcio'},
+ // Genoa
+ {player_id:158023,name:'Lionel Messi',overall:89,pos:'MEI',from:'Inter Miami',from_league:'Major League Soccer',to_db:'Genoa CFC'},
+ {player_id:213331,name:'Jonathan Tah',overall:87,pos:'ZAG',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Genoa CFC'},
+ {player_id:224293,name:'Rúben Neves',overall:85,pos:'VOL',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Genoa CFC'},
+ // Alavés
+ {player_id:209331,name:'Mohamed Salah',overall:87,pos:'MD',from:'Trabzonspor',from_league:'Trendyol Süper Lig',to_db:'D. Alavés'},
+ {player_id:247819,name:'Nico Schlotterbeck',overall:87,pos:'ZAG',from:'Borussia Dortmund',from_league:'Bundesliga',to_db:'D. Alavés'},
+ {player_id:226271,name:'Fabián Ruiz',overall:86,pos:'MC',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'D. Alavés'},
+ // Levante
+ {player_id:256790,name:'Jamal Musiala',overall:87,pos:'MEI',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Levante UD'},
+ {player_id:271421,name:'Désiré Doué',overall:86,pos:'PD',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Levante UD'},
+ {player_id:193698,name:'Oliver Baumann',overall:84,pos:'GOL',from:'TSG Hoffenheim',from_league:'Bundesliga',to_db:'Levante UD'},
+ // Venezia
+ {player_id:20801,name:'Cristiano Ronaldo',overall:84,pos:'ATA',from:'Al Nassr',from_league:'ROSHN Saudi League',to_db:'Venezia FC'},
+ {player_id:223848,name:'Sergej Milinković-Savić',overall:84,pos:'MC',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Venezia FC'},
+ // Deportivo
+ {player_id:188545,name:'Robert Lewandowski',overall:84,pos:'ATA',from:'Chicago Fire FC',from_league:'Major League Soccer',to_db:'RC Deportivo'},
+ {player_id:228813,name:'Aleix García',overall:84,pos:'MC',from:'Leverkusen',from_league:'Bundesliga',to_db:'RC Deportivo'},
+ // Espanyol
+ {player_id:194765,name:'Antoine Griezmann',overall:84,pos:'ATA',from:'Orlando City',from_league:'Major League Soccer',to_db:'RCD Espanyol'},
+ {player_id:229476,name:'Waldemar Anton',overall:84,pos:'ZAG',from:'Borussia Dortmund',from_league:'Bundesliga',to_db:'RCD Espanyol'},
+ // Sevilla
+ {player_id:234579,name:'Julián Quiñones',overall:84,pos:'ATA',from:'Al Qadsiah',from_league:'ROSHN Saudi League',to_db:'Sevilla FC'},
+ {player_id:241461,name:'Ferran Torres',overall:84,pos:'ATA',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Sevilla FC'},
+ // Getafe
+ {player_id:237086,name:'Kim Min Jae',overall:83,pos:'ZAG',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Getafe CF'},
+ {player_id:206113,name:'Serge Gnabry',overall:83,pos:'MEI',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Getafe CF'},
+ // Torino
+ {player_id:213345,name:'Kingsley Coman',overall:83,pos:'MD',from:'Al Nassr',from_league:'ROSHN Saudi League',to_db:'Torino FC'},
+ {player_id:242444,name:'João Félix',overall:83,pos:'MEI',from:'Al Nassr',from_league:'ROSHN Saudi League',to_db:'Torino FC'},
+ // Sassuolo
+ {player_id:212228,name:'Ivan Toney',overall:83,pos:'ATA',from:'Al Ahli',from_league:'ROSHN Saudi League',to_db:'Sassuolo'},
+ {player_id:232656,name:'Theo Hernández',overall:82,pos:'LE',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Sassuolo'},
+ // Ipswich
+ {player_id:208722,name:'Sadio Mané',overall:82,pos:'ME',from:'Al Nassr',from_league:'ROSHN Saudi League',to_db:'Ipswich Town'},
+ {player_id:209981,name:'Yassine Bounou',overall:82,pos:'GOL',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Ipswich Town'},
+ // Valencia (Benzema não existe no FC27)
+ {player_id:222492,name:'Leroy Sané',overall:80,pos:'MD',from:'Galatasaray SK',from_league:'Trendyol Süper Lig',to_db:'Valencia CF'},
+ // Bologna, Fiorentina, Fulham, Leeds, Celta, Osasuna, Rayo, Lazio, Bournemouth
+ {player_id:167495,name:'Manuel Neuer',overall:81,pos:'GOL',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Bologna FC'},
+ {player_id:234236,name:'Patrik Schick',overall:83,pos:'ATA',from:'Leverkusen',from_league:'Bundesliga',to_db:'ACF Fiorentina'},
+ {player_id:243580,name:'Loïs Openda',overall:80,pos:'ATA',from:'OL',from_league:"Ligue 1 McDonald's",to_db:'Fulham'},
+ {player_id:270673,name:'Warren Zaïre-Emery',overall:83,pos:'MC',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Leeds United'},
+ {player_id:240225,name:'Matvey Safonov',overall:83,pos:'GOL',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Celta'},
+ {player_id:250959,name:'Angelo Stiller',overall:83,pos:'VOL',from:'VfB Stuttgart',from_league:'Bundesliga',to_db:'CA Osasuna'},
+ {player_id:212194,name:'Julian Brandt',overall:82,pos:'MEI',from:'Ajax',from_league:'Eredivisie',to_db:'Rayo Vallecano'},
+ {player_id:234396,name:'Alphonso Davies',overall:82,pos:'LE',from:'FC Bayern München',from_league:'Bundesliga',to_db:'SS Lazio'},
+ {player_id:241721,name:'Rafael Leão',overall:83,pos:'PE',from:'Galatasaray SK',from_league:'Trendyol Süper Lig',to_db:'AFC Bournemouth'},
+ // Hull (3)
+ {player_id:240638,name:'Tijjani Reijnders',overall:84,pos:'MC',from:'Al Qadsiah',from_league:'ROSHN Saudi League',to_db:'Hull City',group:'hull_coventry'},
+ {player_id:204525,name:'Iñigo Martínez',overall:83,pos:'ZAG',from:'Al Nassr',from_league:'ROSHN Saudi League',to_db:'Hull City',group:'hull_coventry'},
+ {player_id:221697,name:'Ollie Watkins',overall:83,pos:'ATA',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Hull City',group:'hull_coventry'},
+ // Coventry (3)
+ {player_id:177683,name:'Yann Sommer',overall:84,pos:'GOL',from:'Club Brugge',from_league:'1A Pro League',to_db:'Coventry City',group:'hull_coventry'},
+ {player_id:215914,name:"N'Golo Kanté",overall:83,pos:'VOL',from:'Fenerbahçe SK',from_league:'Trendyol Süper Lig',to_db:'Coventry City',group:'hull_coventry'},
+ {player_id:224371,name:'Jarrod Bowen',overall:83,pos:'MD',from:'West Ham',from_league:'EFL Championship',to_db:'Coventry City',group:'hull_coventry'}
+];
+
+const byId=new Map();
+for(const p of src.players){
+  if(p.gender==='Mulher')continue;
+  byId.set(+p.id,{...p,name:strip(p.name)});
+}
+for(const t of TRANSFERS){
+  const p=byId.get(t.player_id);
+  if(!p) throw new Error('Jogador não encontrado no FC27: '+t.player_id+' '+t.name);
+  if(p.overall!==t.overall) throw new Error('Over divergente no config vs FC27: '+t.name+' config='+t.overall+' fc27='+p.overall);
+  if(p.club!==t.from) throw new Error('Clube de origem divergente: '+t.name+' config='+t.from+' fc27='+p.club);
+}
 
 const clubs=[];
 for(const lg of LEAGUES){
   const by={};
   for(const p of src.players){
+    if(p.gender==='Mulher')continue;
     if(p.league!==lg.fc27||!p.club)continue;
     (by[p.club]||=[]).push(p);
   }
@@ -44,72 +148,128 @@ for(const lg of LEAGUES){
     clubs.push({
       db:dbName, name:DISPLAY[dbName]||dbName, abbr:ABR[dbName]||dbName.slice(0,3).toUpperCase(),
       league:lg.key, country:lg.country, squad:'db',
-      n_players:ps.length, ovr11:r2(avg(ovrs.slice(0,11))), ovr18:r2(avg(ovrs.slice(0,18))),
-      ovr11_raw:avg(ovrs.slice(0,11)), ovr18_raw:avg(ovrs.slice(0,18))
+      n_players:ps.length, ids:ps.map(p=>+p.id),
+      ovr11_raw:avg(ovrs.slice(0,11)), ovr18_raw:avg(ovrs.slice(0,18)),
+      ovr_all_before_raw:avg(ovrs)
     });
   }
 }
 
-// Remove os 2 de menor over de cada liga (Robson 26/11/2026). Jogadores seguem no FC27 para o leilão.
-// Exceção (mesmo dia): manter o Frosinone na Serie A e tirar o próximo de menor over (AC Monza). US Lecce continua fora.
-const KEEP_IN=new Set(['Frosinone Calcio']);
 const removed=[];
 const kept=[];
 for(const lg of LEAGUES){
   const list=clubs.filter(c=>c.league===lg.key).sort((a,b)=>b.ovr18_raw-a.ovr18_raw||b.ovr11_raw-a.ovr11_raw||a.name.localeCompare(b.name,'pt'));
   if(list.length!==20)throw new Error(lg.key+' deveria ter 20 antes do corte');
-  let stay=list.slice(0,18), drop=list.slice(18);
+  if(lg.n===20){
+    kept.push(...list);
+    continue;
+  }
+  let stay=list.slice(0,lg.n), drop=list.slice(lg.n);
   for(const c of list){
     if(!KEEP_IN.has(c.name)||!drop.some(d=>d.name===c.name))continue;
     const next=stay[stay.length-1];
     stay=stay.filter(s=>s.name!==next.name); stay.push(c);
     drop=drop.filter(d=>d.name!==c.name); drop.push(next);
   }
-  if(stay.length!==18||drop.length!==2)throw new Error(lg.key+' corte deveria ficar 18+2');
+  if(stay.length!==lg.n||drop.length!==20-lg.n)throw new Error(lg.key+' corte deveria ficar '+lg.n+'+'+ (20-lg.n));
   stay.sort((a,b)=>b.ovr18_raw-a.ovr18_raw||b.ovr11_raw-a.ovr11_raw||a.name.localeCompare(b.name,'pt'));
   kept.push(...stay);
   for(const c of drop)removed.push({db:c.db,name:c.name,league:lg.key,ovr18:r2(c.ovr18_raw),ovr11:r2(c.ovr11_raw)});
 }
-clubs.length=0;clubs.push(...kept);
-clubs.sort((a,b)=>b.ovr18_raw-a.ovr18_raw||b.ovr11_raw-a.ovr11_raw||a.name.localeCompare(b.name,'pt'));
-const top=clubs[0].ovr18_raw;
-clubs.forEach((c,i)=>{c.rank=i+1;c.ovr11=r2(c.ovr11_raw);c.ovr18=r2(c.ovr18_raw);c.budget=budgetOf(c.ovr18_raw,top);delete c.ovr11_raw;delete c.ovr18_raw;});
 
-// Qualificação s1: 9 melhores de cada liga pelo over (média dos 18, desempate dos 11) na Champions, 9 piores na EL
+const active=new Set(kept.map(c=>c.db));
+for(const t of TRANSFERS){
+  if(!active.has(t.to_db)) throw new Error('Destino fora dos 58: '+t.to_db+' '+t.name);
+}
+
+// Aplica transferências na memória (sai do clube de origem se ele estiver nos 58; entra no destino)
+const after=kept.map(c=>({...c, ids:c.ids.slice()}));
+const byDb=new Map(after.map(c=>[c.db,c]));
+for(const t of TRANSFERS){
+  for(const c of after){
+    const i=c.ids.indexOf(t.player_id);
+    if(i>=0) c.ids.splice(i,1);
+  }
+  const dest=byDb.get(t.to_db);
+  if(!dest.ids.includes(t.player_id)) dest.ids.push(t.player_id);
+}
+
+function oversOf(ids){
+  return ids.map(id=>{
+    const p=byId.get(id);
+    if(!p||p.overall==null) throw new Error('sem overall '+id);
+    return p.overall;
+  }).sort((a,b)=>b-a);
+}
+
+for(const c of after){
+  const ov=oversOf(c.ids);
+  c.n_players=c.ids.length;
+  c.ovr11_raw=avg(ov.slice(0,11));
+  c.ovr18_raw=avg(ov.slice(0,18));
+  c.ovr_all_raw=avg(ov);
+}
+
+after.sort((a,b)=>b.ovr_all_raw-a.ovr_all_raw||b.ovr18_raw-a.ovr18_raw||b.ovr11_raw-a.ovr11_raw||a.name.localeCompare(b.name,'pt'));
+const maxO=after[0].ovr_all_raw, minO=after[after.length-1].ovr_all_raw;
+if(!(maxO>minO)) throw new Error('escala de over degenerada');
+function budgetOf(ovr){
+  const t=(maxO-ovr)/(maxO-minO); // 0 melhor, 1 pior
+  return Math.min(CAP, Math.max(0, Math.round(t*10)*STEP));
+}
+
+after.forEach((c,i)=>{
+  c.rank=i+1;
+  c.ovr11=r2(c.ovr11_raw);
+  c.ovr18=r2(c.ovr18_raw);
+  c.ovr_all=r2(c.ovr_all_raw);
+  c.ovr_all_before=r2(c.ovr_all_before_raw);
+  c.budget=budgetOf(c.ovr_all_raw);
+  delete c.ovr11_raw; delete c.ovr18_raw; delete c.ovr_all_raw; delete c.ovr_all_before_raw; delete c.ids;
+});
+
 const europe={ucl:[],el:[]};
 for(const lg of LEAGUES){
-  const byOvr=clubs.filter(c=>c.league===lg.key).slice().sort((a,b)=>a.rank-b.rank);
-  if(byOvr.length!==18)throw new Error(lg.key+' deveria ficar com 18');
-  europe.ucl.push(...byOvr.slice(0,9).map(c=>c.name));
-  europe.el.push(...byOvr.slice(9).map(c=>c.name));
+  const byOvr=after.filter(c=>c.league===lg.key).slice().sort((a,b)=>a.rank-b.rank);
+  if(byOvr.length!==lg.n)throw new Error(lg.key+' deveria ficar com '+lg.n);
+  europe.ucl.push(...byOvr.slice(0,lg.ucl).map(c=>c.name));
+  europe.el.push(...byOvr.slice(lg.ucl).map(c=>c.name));
 }
 
 const out={
-  _doc:'Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz). Nomes de exibição: Inter, Milan e Atalanta no lugar dos nomes licenciados da EA. 54 clubes ativos (18 por liga; saíram os 2 de menor over de cada liga, com a exceção do Frosinone na Serie A — no lugar dele saiu o AC Monza; o US Lecce continua fora). Verba: €37,5 mi por ponto de over (média dos 18 maiores do elenco inicial; desempate pela média dos 11) abaixo do melhor (Real Madrid), arredondada a múltiplo de €25 mi, teto €500 mi.',
+  _doc:'Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026). Nomes de exibição: Inter, Milan e Atalanta. 58 clubes: Premier League e La Liga com 20, Serie A com 18 (Frosinone fica; Monza e Lecce fora). Verba: média do elenco completo após os reforços; o maior over recebe €0, o menor €1 bi, os demais em faixas de €100 mi na escala linear entre os dois.',
   name:'Europa 3 Ligas ZC',
   default_budget:20e6,
   default_wage_budget:400000,
   placeholder_ovr:68,
   meta_onze:6,
   auction:{min_bid_pct:0.5},
-  mid_matchday:28, // após a 17ª rodada das ligas e a 9ª jornada da fase de liga europeia (ver comps.js)
+  mid_matchday:30,
   display_names:DISPLAY,
   leagues:LEAGUES,
   prizes:[
     {from:1,to:1,amount:100e6},{from:2,to:2,amount:50e6},{from:3,to:3,amount:30e6},
-    {from:4,to:8,amount:20e6},{from:9,to:10,amount:10e6},{from:11,to:18,amount:0}
+    {from:4,to:8,amount:20e6},{from:9,to:10,amount:10e6},{from:11,to:20,amount:0}
   ],
-  _doc_prizes:'Premiação por posição em cada liga nacional (provisória, no molde do ZC 50). Copas e europeias ainda sem prêmio de título nesta etapa.',
-  _doc_budget:'Verba inicial (Robson 23/11/2026): over = média dos 18 maiores overs do elenco inicial (desempate: média dos 11). Real Madrid (85,17) recebe €0. Cada ponto abaixo vale €37,5 mi, arredondado a múltiplo de €25 mi, teto €500 mi. Total dos 54 clubes após o ajuste do Frosinone: ver o valor impresso ao gerar o arquivo.',
+  _doc_prizes:'Premiação por posição em cada liga nacional (provisória, no molde do ZC 50; na Serie A o 19º e o 20º não existem). Copas e europeias ainda sem prêmio de título nesta etapa.',
+  _doc_budget:'Verba inicial (Robson 29/11/2026): over = média de todos os jogadores do elenco após as transferências iniciais. O clube de maior média recebe €0 e o de menor recebe €1 bi. Os demais recebem o valor linear entre esses extremos, arredondado para múltiplos de €100 mi (faixas 0, 100 mi, …, 1 bi).',
   season1_europe:europe,
   removed_clubs:removed,
-  clubs
+  initial_transfers:TRANSFERS,
+  clubs:after
 };
 fs.writeFileSync(path.join(ROOT,'config/europa.json'), JSON.stringify(out,null,2));
-console.log('clubs',clubs.length,'removed',removed.map(c=>c.name).join(', '));
+console.log('clubs',after.length,'removed',removed.map(c=>c.name).join(', '));
+console.log('transfers',TRANSFERS.length);
 console.log('UCL',europe.ucl.join(', '));
 console.log('EL',europe.el.join(', '));
-for(const c of clubs){
-  console.log(c.rank+'.', c.name, 'ovr18='+c.ovr18, '€'+(c.budget/1e6)+'mi');
+console.log('over escala max',r2(maxO),'min',r2(minO));
+console.log('melhor',after[0].name,after[0].ovr_all,'€'+(after[0].budget/1e6)+'mi');
+console.log('pior',after[after.length-1].name,after[after.length-1].ovr_all,'€'+(after[after.length-1].budget/1e6)+'mi');
+console.log('total €'+(after.reduce((s,c)=>s+c.budget,0)/1e6)+'mi');
+for(const lg of LEAGUES){
+  console.log('\n== '+lg.name+' ==');
+  for(const c of after.filter(x=>x.league===lg.key).sort((a,b)=>a.rank-b.rank)){
+    console.log(c.rank+'.',c.name,'antes',c.ovr_all_before,'depois',c.ovr_all,'€'+(c.budget/1e6)+'mi');
+  }
 }
-console.log('total €'+(clubs.reduce((s,c)=>s+c.budget,0)/1e6)+'mi');
