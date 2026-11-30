@@ -4,7 +4,7 @@ module.exports=uni=>{
  const P=new Map(),byClub=new Map(),C=new Map(),L=new Map();BD.load(uni);
  for(const l of uni.prepare('SELECT * FROM leagues').all())L.set(l.id,{...l,attr:0});
  for(const c of uni.prepare('SELECT id,name,league_id,overall,budget,wage_bill,squad_value FROM clubs').all()){const l=L.get(c.league_id);C.set(c.id,{...c,gender:l.gender,kind:l.kind,country:l.country});}
- for(const p of uni.prepare('SELECT id,name,nationality,club_id,primary_position,positions,overall,potential,age,market_value,wage,contract_end,gender FROM players').all()){{const a=BD.ageOf(p.id);if(a!=null)p.age=a;}VAL.fix(p);p.market_value=VAL(p);P.set(p.id,p);if(!byClub.has(p.club_id))byClub.set(p.club_id,[]);byClub.get(p.club_id).push(p.id);}
+ for(const p of uni.prepare('SELECT id,name,nationality,club_id,primary_position,positions,overall,potential,age,market_value,wage,contract_end,gender,is_legend FROM players').all()){{const a=BD.ageOf(p.id);if(a!=null)p.age=a;}VAL.fix(p);p.market_value=VAL(p);P.set(p.id,p);if(!byClub.has(p.club_id))byClub.set(p.club_id,[]);byClub.get(p.club_id).push(p.id);}
  // atratividade da liga = média do OVR dos clubes (ligas "resto"/livres = neutras)
  for(const l of L.values()){const cs=[...C.values()].filter(c=>c.league_id===l.id&&c.overall);l.attr=cs.length?cs.reduce((a,c)=>a+c.overall,0)/cs.length:60;}
  const FREE={M:[...C.values()].find(c=>c.kind==='free'&&c.gender==='M')?.id,F:[...C.values()].find(c=>c.kind==='free'&&c.gender==='F')?.id};

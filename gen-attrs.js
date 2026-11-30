@@ -1,8 +1,7 @@
 // Gera atributos (mesmo formato do FC27) para jogadores da liga sem stats: perfil médio de jogadores FC27
 // da mesma posição e overall próximo (desvio em relação ao overall) + variação determinística por jogador.
-module.exports=db=>{
+function fill(db,tgt){
  const empty="(p.stats IS NULL OR p.stats='' OR p.stats='{}')";
- const tgt=db.prepare(`SELECT p.id,p.overall,p.primary_position pos FROM players p JOIN lib_clubs l ON l.club_id=p.club_id WHERE ${empty}`).all();
  const donors=db.prepare(`SELECT overall,primary_position pos,stats FROM players p WHERE NOT ${empty} AND overall BETWEEN 50 AND 92`).all().map(d=>({...d,s:JSON.parse(d.stats)}));
  const byPos={};for(const d of donors)(byPos[d.pos]||=[]).push(d);
  const upd=db.prepare('UPDATE players SET stats=? WHERE id=?');let n=0;
@@ -12,4 +11,10 @@ module.exports=db=>{
    const noise=k.startsWith('gk_')&&t.pos!=='GOL'?Math.round((rnd()-.5)*6):Math.round((rnd()-.5)*6);out[k]=Math.max(1,Math.min(99,Math.round(t.overall+off+noise)));}
   if('total' in pool[0].s)out.total=Math.round(pool.reduce((a,d)=>a+(+d.s.total||0)/Math.max(1,d.overall),0)/pool.length*t.overall);
   upd.run(JSON.stringify(out),t.id);n++;}
- console.log('Atributos gerados:',n);};
+ return n;}
+module.exports=db=>{
+ const empty="(p.stats IS NULL OR p.stats='' OR p.stats='{}')";
+ const hasLeg=db.prepare("PRAGMA table_info(players)").all().some(c=>c.name==='is_legend');
+ const tgt=db.prepare(`SELECT p.id,p.overall,p.primary_position pos FROM players p WHERE ${empty} AND (EXISTS (SELECT 1 FROM lib_clubs l WHERE l.club_id=p.club_id)${hasLeg?' OR p.is_legend=1':''})`).all();
+ const n=fill(db,tgt);console.log('Atributos gerados:',n);};
+module.exports.fill=fill;

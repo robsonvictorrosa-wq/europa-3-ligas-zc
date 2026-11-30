@@ -76,3 +76,5 @@ Transferências entre qualquer uma das 3 ligas (os 58 clubes ativos estão no me
 - Acesso/rebaixamento e 2ª divisão.
 - Ajuste fino da UI (seletor de competição nas abas Campeonato/Tabela ainda é básico).
 - Listas fixas de leilão da 1ª temporada: não há; o admin escolhe na busca.
+
+- **30/11/2026:** 33 lendas (idade 33, sem evolução) no leilão de pré-temporada, das 12:00 às 19:30, mercado às 20:00 (horário de Brasília). Cada clube leva no máximo 1; lance não pode ser retirado; timer de 60 s ativo; sem teto de lance.

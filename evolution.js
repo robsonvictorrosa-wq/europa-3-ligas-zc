@@ -11,7 +11,7 @@ const EXC=7.25,NOEVO_AGE=33,VERSION='evo-0411b';
 function base(r){r=+r;if(!(r>=6))return 0;for(const [t,v] of TIERS)if(r>=t)return v;return 0;}
 function ageF(a){a=+a||25;return a<=21?1:a<=23?0.9:a<=25?0.8:a<=27?0.667:a<=29?0.57:a<=31?0.5:a<=32?0.45:0;}
 const gapF=(g,r)=>g>=1?1:(g===0&&r>=EXC?1/3:0); // até o potencial: normal; ponto extra (potencial+1) só Excelente, 3x mais lento
-const noEvo=p=>(+p.age||0)>=NOEVO_AGE;
+const noEvo=p=>!!(+p.is_legend)||(+p.age||0)>=NOEVO_AGE;
 const maxOv=(p,r)=>(+p.potential||+p.overall)+(r!=null&&r>=EXC?1:0); // teto: potencial; Excelente pode ir a potencial+1
 // ganho de um jogo (media = média da temporada incluindo este jogo)
 function gain(p,nota,media,rnd=Math.random){const r=media==null?nota:media;const b=base(r);if(!b||noEvo(p))return 0;

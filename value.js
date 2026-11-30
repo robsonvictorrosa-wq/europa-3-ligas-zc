@@ -1,6 +1,6 @@
 // Valor de mercado Libertadores ZC: exponencial no overall + prêmio por potencial (maior para jovens). Sem desconto de idade dos veteranos (Robson 15/11).
 const FROZEN_AGE=33; // jogadores com idade > 33 não evoluem nem regridem
-const frozen=p=>(+p.age||0)>FROZEN_AGE;
+const frozen=p=>!!(+p.is_legend)||(+p.age||0)>FROZEN_AGE; // lendas (e >33) não mudam de overall
 const fix=p=>{if(p){if(p.potential==null||+p.potential<+p.overall-1)p.potential=p.overall;/* potencial+1 permitido; não altera potencial */if(frozen(p))p.potential=p.overall;}return p;};
 // overall nunca passa do potencial (e >33 anos não muda)
 const capOverall=(p,novo)=>frozen(p)?p.overall:Math.min(novo,Math.max(+p.potential||p.overall,p.overall));

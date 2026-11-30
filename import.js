@@ -86,6 +86,7 @@ const aucLg=db.prepare("INSERT INTO leagues(name,country,tier,gender,kind) VALUE
 db.prepare("INSERT INTO clubs(name,league_id,n_players,overall,squad_value,wage_bill,budget) VALUES('Leilão ZC',?,0,NULL,0,0,0)").run(aucLg);
 
 require('./gen-attrs')(db);
+require('./lendas').insertSqlite(db);
 require('./recalc-values').runSqlite(db);
 console.log('Europa 3 Ligas ZC:',CF.clubs.length,'clubes; verbas e nomes aplicados (Inter/Milan/Atalanta).');
 const check=db.prepare("SELECT name,fc27_name,league_key,ovr11,rank,budget FROM lib_clubs WHERE name IN ('Inter','Milan','Atalanta')").all();
