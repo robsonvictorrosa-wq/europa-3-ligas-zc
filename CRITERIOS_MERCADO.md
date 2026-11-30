@@ -11,6 +11,7 @@ Cada sala tem seu próprio universo: quando um jogador muda de clube, a sala gua
 ## Limites
 - Elenco: mínimo **16**, máximo **32** (bots: máx. 30, liberam o pior se passarem).
 - Verba de transferência e teto salarial semanal (folha atual × 1,1) por clube. Vendas aumentam a verba.
+- Proposta no mercado (incluindo contraproposta e agente livre, fora do leilão): no máximo **4× o valor de mercado** atual do jogador. O leilão **não** tem valor máximo.
 - Rescisão: paga 50% dos salários restantes (máx. 2 anos). O jogador vira agente livre.
 
 ## Preço que o clube pede

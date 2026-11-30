@@ -68,7 +68,7 @@ Os três leilões (pré, meio, fim) não têm lista fixa: o admin monta os lotes
 
 ## Transferências e contas
 
-Transferências entre qualquer uma das 3 ligas (os 58 clubes ativos estão no mesmo mercado). Jogadores de fora das 3 ligas só entram se o admin os colocar no leilão. Contas: apelido + PIN. Admins padrão: Robshow e Duque (`admins.js`), mais `ADMIN_APELIDOS`. Clubes são atribuídos na Central da liga.
+Transferências entre qualquer uma das 3 ligas (os 58 clubes ativos estão no mesmo mercado). Proposta no mercado limitada a **4× o valor de mercado** do jogador (o leilão não tem teto). Jogadores de fora das 3 ligas só entram se o admin os colocar no leilão. Contas: apelido + PIN. Admins padrão: Robshow e Duque (`admins.js`), mais `ADMIN_APELIDOS`. Clubes são atribuídos na Central da liga.
 
 ## O que ficou de fora / pendências
 
