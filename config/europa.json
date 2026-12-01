@@ -734,6 +734,19 @@
       "group": "hull_coventry"
     }
   ],
+  "_doc_player_overrides": "Ajustes determinísticos aplicados no import (overall, posições, atributos). Sobrevivem à regeneração do game.db.",
+  "player_overrides": [
+    {
+      "player_id": 167495,
+      "name": "Manuel Neuer",
+      "overall": 84
+    },
+    {
+      "player_id": 83494,
+      "name": "Rayan",
+      "add_positions": ["PE"]
+    }
+  ],
   "clubs": [
     {
       "db": "Real Madrid",
