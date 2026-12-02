@@ -36,7 +36,7 @@ assert.ok(!db.prepare('SELECT 1 FROM players WHERE name LIKE ?').get('%Bidon%'))
 const src=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(src,/created-players/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v24'/);
+assert.match(sw,/const V='e3-v25'/);
 
 db.close();
-console.log('ok: Kaio Jorge ATA 82-85 criado no Arsenal, import e cache e3-v24');
+console.log('ok: Kaio Jorge ATA 82-85 criado no Arsenal, import e cache e3-v25');
