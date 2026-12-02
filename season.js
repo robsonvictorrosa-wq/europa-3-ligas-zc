@@ -271,6 +271,26 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   const st={};for(const m of ms){const k=m.stage;(st[k]??={name:E.STAGE_NAMES[k],ties:{}});const t=st[k].ties[m.tie]??={tie:m.tie,legs:[]};t.legs.push({...m,home_name:club(m.home).name,away_name:club(m.away).name});if(m.winner){t.winner=m.winner;t.winner_name=club(m.winner).name;t.pens=m.pens;}}
   s.json({comp,cfg:E.CFG,champion:comp.champion?club(comp.champion).name:null,stages:Object.entries(st).map(([k,v])=>({key:k,name:v.name,ties:Object.values(v.ties)}))});}));
 
+ // Chaveamento visual (copas nacionais e mata-mata europeu). Só leitura.
+ app.get('/api/rooms/:code/zc/chave/:key',auth,wrap(async(r,s)=>{const room=await member(r);const key=String(r.params.key||'');
+  const m=/^cup-(pl|ll|sa)$/.exec(key);const kind=m?'cup':(key==='ucl'||key==='el'?key:null);if(!kind)throw fail('Competição não encontrada',404);
+  const lg=m?E.LEAGUES.find(x=>x.key===m[1]):null;
+  const [comp]=await q('SELECT * FROM competitions WHERE room_id=$1 AND season=$2 AND kind=$3'+(m?' AND league_key=$4':'')+' ORDER BY id LIMIT 1',m?[room.id,room.season,kind,m[1]]:[room.id,room.season,kind]);
+  const nm=id=>id==null?null:(club(id)?.name||'?');
+  const fx=room.fixtures||(room.status==='lobby'?await fixturesPreview(room):{});
+  const out={key,kind,name:m?lg.cup:(kind==='ucl'?'Champions League':'Europa League'),country:lg?.country||null,season:room.season,status:room.status,comp:comp?{id:comp.id,name:comp.name,champion:comp.champion||null,champion_name:nm(comp.champion)}:null,matches:[],seeds:[],table:[],lp:null};
+  if(comp){const ms=await q("SELECT id,round,home,away,hg,ag,played,stage,leg,tie,winner,pens,neutral FROM matches WHERE comp_id=$1 AND stage<>'league' ORDER BY round,tie,leg",[comp.id]);
+   out.matches=ms.map(x=>({...x,home_name:nm(x.home),away_name:nm(x.away)}));}
+  if(m){const seeds=(fx.cupSeeds||{})[m[1]]||cupSeedIds(m[1],null);out.seeds=seeds.map((id,i)=>({pos:i+1,club_id:id,name:nm(id)}));}
+  else{const ids=(fx[kind]||[]).slice();
+   if(comp){const lp=await q("SELECT home,away,hg,ag,played,stage,round FROM matches WHERE comp_id=$1 AND stage='league'",[comp.id]);
+    const all=[...new Set(lp.flatMap(x=>[x.home,x.away]))];const played=lp.filter(x=>x.played).length;
+    out.lp={total:lp.length,played,done:lp.length>0&&played===lp.length};
+    out.table=played?E.standings(lp,all.length?all:ids,id=>nm(id)).map(t=>({pos:t.pos,club_id:t.club_id,name:t.name,pts:t.pts,j:t.j})):[];}
+   else out.lp={total:0,played:0,done:false};
+   out.clubs=ids.map(id=>({club_id:id,name:nm(id)}));}
+  s.json(out);}));
+
  const KIT=require('./kit');
  app.get('/api/rooms/:code/lineup',auth,wrap(async(r,s)=>{const room=await member(r);const [me]=await q('SELECT club_id FROM room_managers WHERE room_id=$1 AND user_id=$2',[room.id,r.user.id]);if(!me.club_id)throw fail('Escolha um clube');
   const sq=await squad(pool,room.id,me.club_id);const x=await xiFor(pool,room.id,me.club_id);
