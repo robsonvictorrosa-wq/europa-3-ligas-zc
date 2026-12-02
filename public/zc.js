@@ -180,7 +180,7 @@ async function contratacoes(emb){if(!emb)return location.hash='#/mercado/contrat
 let XI=null;
 const XYP={GOL:[50,5],ZAG:[50,20],LD:[86,26],LE:[14,26],ADD:[86,40],ADE:[14,40],VOL:[50,38],MC:[50,52],MD:[84,56],ME:[16,56],MEI:[50,68],PD:[82,78],PE:[18,78],SA:[50,80],ATA:[50,88]};
 const SECP={GOL:'GK',ZAG:'DEF',LD:'DEF',LE:'DEF',ADD:'DEF',ADE:'DEF',VOL:'MID',MC:'MID',MEI:'MID',MD:'MID',ME:'MID',PD:'ATT',PE:'ATT',SA:'ATT',ATA:'ATT'};
-function fit1(pp,sl){if(!pp)return .8;if(pp===sl)return 1;if((pp==='GOL')!==(sl==='GOL'))return .45;if(sl==='VOL'&&pp==='MC')return 1;const a=XYP[pp]||[50,50],b=XYP[sl]||[50,50];return Math.max(.7,1-Math.hypot(a[0]-b[0],a[1]-b[1])*.0042);}
+function fit1(pp,sl){if(!pp)return .8;if(pp===sl)return 1;if((pp==='GOL')!==(sl==='GOL'))return .45;if(sl==='VOL'&&pp==='MC')return 1;if((sl==='ADD'&&pp==='LD')||(sl==='ADE'&&pp==='LE')||(sl==='LD'&&pp==='ADD')||(sl==='LE'&&pp==='ADE'))return .99;const a=XYP[pp]||[50,50],b=XYP[sl]||[50,50];return Math.max(.7,1-Math.hypot(a[0]-b[0],a[1]-b[1])*.0042);}
 function zFit(p,sl){let f=fit1(p.primary_position,sl);for(const q of (p.positions||[]))if(q!==p.primary_position)f=Math.max(f,fit1(q,sl));return f;}
 function zAssign(ids,f){const sl=XI.l.slots[f],P=ids.map(id=>XI.by.get(id)).filter(Boolean),pairs=[];sl.forEach((s,i)=>P.forEach(p=>pairs.push([zFit(p,s[0]),p.overall,i,p])));pairs.sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
  const out=new Array(sl.length).fill(null),u=new Set();for(const [,,i,p] of pairs){if(out[i]||u.has(p))continue;out[i]=p;u.add(p);}return out.map(p=>p?p.id:null);}
@@ -269,7 +269,7 @@ function zTk(){const ids=new Set(XI.ids);const st=XI.ids.map(id=>XI.by.get(id)).
 function drawXI(){const {l,signed,need}=XI;zTk();const sl=l.slots[XI.f];const st=XI.ids.map(id=>XI.by.get(id));const stS=new Set(XI.ids);
  const n=st.filter(p=>p&&signed.has(p.id)).length;const ovr=Math.round(st.reduce((a,p)=>a+(p?.overall||0),0)/11);
  const sf={DEF:[],MID:[],ATT:[]};sl.forEach((s,i)=>{const p=st[i];if(p&&sf[SECP[s[0]]])sf[SECP[s[0]]].push(zFit(p,s[0]));});
- const ind=k=>{const a=sf[k],v=a.length?a.reduce((x,y)=>x+y,0)/a.length:1;const ok=v>=.97;return `<div class="xind ${ok?'ok':'no'}"><span>${{DEF:'Defesa',MID:'Meio',ATT:'Ataque'}[k]}</span><b>${ok?'✓ Na posição':'⚠ Fora de posição −'+Math.round((1-v)*100)+'%'}</b></div>`;};
+ const ind=k=>{const a=sf[k],v=a.length?a.reduce((x,y)=>x+y,0)/a.length:1;const ok=a.every(f=>f>=.97);return `<div class="xind ${ok?'ok':'no'}"><span>${{DEF:'Defesa',MID:'Meio',ATT:'Ataque'}[k]}</span><b>${ok?'✓ Na posição':'⚠ Fora de posição −'+Math.round((1-v)*100)+'%'}</b></div>`;};
  const bench=l.squad.filter(p=>!stS.has(p.id)).filter(p=>(!XI.q||p.name.toLowerCase().includes(XI.q.toLowerCase()))&&(!XI.pos||p.primary_position===XI.pos||(p.positions||[]).includes(XI.pos)));
  if(XI.sel!=null&&sl[XI.sel]){const sp=sl[XI.sel][0],ok=q=>q===sp||(sp==='VOL'&&q==='MC');const rk=p=>ok(p.primary_position)?0:(p.positions||[]).some(ok)?1:2;bench.sort((a,b)=>rk(a)-rk(b)||b.overall-a.overall);}
  const C=l.tac_catalog,T=XI.tac;const nS=l.squad.filter(p=>p.shielded).length;

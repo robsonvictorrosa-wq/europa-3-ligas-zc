@@ -8,7 +8,7 @@ const EXISTING=[
   '4-3-3','4-3-3 (2 vol e 1 mei)','4-4-2','4-4-2 losango','4-5-1','4-1-4-1',
   '4-2-3-1','4-2-2-2','4-3-1-2','5-3-2','5-4-1','3-4-1-2','3-4-3','3-5-2'
 ];
-const ADDED=['4-1-2-3','5-2-3'];
+const ADDED=['4-1-2-3','5-2-3','4-2-1-3'];
 
 for(const f of EXISTING.concat(ADDED)){
   assert.ok(TT.FORMS[f],'formação '+f+' definida');
@@ -80,6 +80,32 @@ assert.strictEqual(lu523.find(z=>z.slot==='LE').p.id,22);
 assert.strictEqual(lu523.find(z=>z.slot==='LD').p.id,26);
 for(const z of lu523)assert.ok(z.fit>=.97,'encaixe 5-2-3 '+z.slot);
 
+
+// 4-2-1-3: GOL, LE, 2 ZAG, LD, VOL e MC lado a lado, MEI central, PE, ATA, PD
+const f4213=TT.FORMS['4-2-1-3'].map(s=>s[0]);
+assert.deepStrictEqual(f4213,['GOL','LE','ZAG','ZAG','LD','VOL','MC','MEI','PE','ATA','PD']);
+assert.deepStrictEqual(TT.FORMATIONS['4-2-1-3'],{DEF:4,MID:3,ATT:3});
+const vol4213=TT.FORMS['4-2-1-3'].find(s=>s[0]==='VOL');
+const mc4213=TT.FORMS['4-2-1-3'].find(s=>s[0]==='MC');
+const mei4213=TT.FORMS['4-2-1-3'].find(s=>s[0]==='MEI');
+assert.ok(vol4213[1]<50&&mc4213[1]>50,'VOL e MC lado a lado');
+assert.ok(Math.abs(vol4213[2]-mc4213[2])<=4,'VOL e MC na mesma linha, na frente da zaga');
+assert.strictEqual(mei4213[1],50,'MEI centralizado');
+assert.ok(mei4213[2]>vol4213[2],'MEI mais à frente do VOL/MC');
+const att4213=Object.fromEntries(['PE','ATA','PD'].map(pos=>[pos,TT.FORMS['4-2-1-3'].find(s=>s[0]===pos)]));
+assert.ok(att4213.PE[1]<att4213.ATA[1]&&att4213.ATA[1]<att4213.PD[1],'trio PE, ATA e PD no ataque');
+const squad4213=[
+  p(41,'GOL',80),p(42,'LE',78),p(43,'ZAG',79),p(44,'ZAG',77),p(45,'LD',76),
+  p(46,'VOL',81),p(47,'MC',80),p(48,'MEI',79),p(49,'PE',82),p(50,'ATA',84),p(51,'PD',81),
+  p(52,'MEI',70)
+];
+const lu4213=TT.lineup(TT.autoXI(squad4213,'4-2-1-3'),'4-2-1-3',false);
+assert.deepStrictEqual(lu4213.map(z=>z.slot),f4213);
+assert.strictEqual(lu4213.find(z=>z.slot==='VOL').p.id,46);
+assert.strictEqual(lu4213.find(z=>z.slot==='MC').p.id,47);
+assert.strictEqual(lu4213.find(z=>z.slot==='MEI').p.id,48);
+for(const z of lu4213)assert.ok(z.fit>=.97,'encaixe 4-2-1-3 '+z.slot);
+
 // motor aceita as formações novas
 const T={club_id:1,xi,formation:'4-1-2-3',tactics:TT.DEF_TAC,form:null,slotted:false};
 const st=S.teamStrength(T);
@@ -93,6 +119,6 @@ assert.match(season,/formations:Object\.keys\(S\.FORMATIONS\)/);
 assert.match(season,/if\(!S\.FORMATIONS\[f\]\)throw fail\('Formação inválida'\)/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v15'/);
+assert.match(sw,/const V='e3-v17'/);
 
-console.log('ok: formações 4-1-2-3 e 5-2-3, auto-escalação e cache e3-v15');
+console.log('ok: formações 4-1-2-3, 5-2-3 e 4-2-1-3, auto-escalação e cache e3-v17');
