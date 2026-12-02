@@ -38,7 +38,7 @@ Aprovada em 29/11/2026, depois dos reforços do sorteio (substitui a escala line
 
 Lista completa (média dos 16, posição e verba) em `config/europa.json`.
 
-Premiação por posição **em cada liga nacional** (provisória, no molde do ZC 50): 1º € 100 mi, 2º 50, 3º 30, 4º–8º 20, 9º–10º 10, 11º–20º 0. Por jogo, em qualquer competição: vitória € 1 mi, empate € 0,3 mi. Títulos de copa e europeias ainda **sem prêmio extra** nesta etapa.
+Premiação por posição **em cada liga nacional** (provisória, no molde do ZC 50): 1º € 100 mi, 2º 50, 3º 30, 4º–8º 20, 9º–10º 10, 11º–20º 0. Por jogo, em qualquer competição: vitória € 3 mi, empate € 2 mi, derrota € 0 (02/12/2026). No mata-mata vale o placar dos 90/120 minutos, não os pênaltis. Times sem técnico também recebem. Títulos de copa e europeias ainda **sem prêmio extra** nesta etapa.
 
 ## Clubes e base
 
@@ -97,3 +97,4 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 
 - **Mistura do calendário (02/12/2026):** mudaram só as datas das jornadas 30–65; os confrontos gerados continuam os mesmos. Rodada 1 em 05/12 12:00 e janela do meio em 19/12 seguem iguais; a última rodada da liga é 09/01/2027 12:00 e a final da Champions e da Europa League é 09/01/2027 19:00 (a temporada continua terminando em 09/01).
 - **02/12/2026:** tirados o leilão e o mercado que apareciam em 10 e 11/01, depois da última jornada. A janela do meio (19–22/12) e o mercado atual até 04/12 23:59 não mudam.
+- **02/12/2026:** premiação por jogo passa a ser vitória € 3 mi e empate € 2 mi (antes € 1 mi / € 0,3 mi), em todas as competições. Derrota não paga. Vale também para times sem técnico.

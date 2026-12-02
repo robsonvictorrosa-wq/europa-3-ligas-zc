@@ -251,6 +251,8 @@ const out={
     {from:4,to:8,amount:20e6},{from:9,to:10,amount:10e6},{from:11,to:20,amount:0}
   ],
   _doc_prizes:'Premiação por posição em cada liga nacional (provisória, no molde do ZC 50), até o 20º nas três ligas. Copas e europeias ainda sem prêmio de título nesta etapa.',
+  match_prizes:{win:3e6,draw:2e6},
+  _doc_match_prizes:'Premiação por jogo, em qualquer competição (as 3 ligas, as 3 copas, Champions e Europa League): vitória € 3 mi, empate € 2 mi, derrota € 0. No mata-mata vale o placar dos 90/120 minutos, não os pênaltis. Times sem técnico também recebem, mas continuam sem negociar. Robson 02/12/2026.',
   _doc_budget:'Verba inicial (Robson 29/11/2026, faixa 49–60 atualizada em 02/12/2026): over = média dos 16 maiores overs do elenco após as transferências iniciais (desempate: média dos 11). Os 60 clubes entram em faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–60 €1 bi. Na sala, times sem técnico ficam com verba 0. Se alguém assumir um desses times depois, devolver a verba da faixa fica como decisão em aberto.',
   season1_europe:europe,
   removed_clubs:removed,

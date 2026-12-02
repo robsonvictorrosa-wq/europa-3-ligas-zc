@@ -1,6 +1,6 @@
 const TRX=require('./dt').trx;
 // Zero Clubistas: visão geral dos clubes (meta do onze), contratações, estatísticas, empréstimos, leilão, premiações e Central da liga
-const L=require('./europa'),C=require('./comps'),EVO=require('./evolution'),CF=require('./config/europa.json');
+const L=require('./europa'),C=require('./comps'),EVO=require('./evolution'),CF=require('./config/europa.json'),MP=require('./match-prizes');
 const AR=require('./auction-rules');
 module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  const PLAN=C.PLAN;const LEAGUE_END=38;
@@ -19,11 +19,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   // empréstimos por rodadas: devolve quem cumpriu o prazo
   const back=(await c.query('UPDATE room_players SET club_id=loan_from,loan_from=NULL,loan_until=NULL,role=NULL WHERE room_id=$1 AND loan_from IS NOT NULL AND loan_until IS NOT NULL AND loan_until<=$2 RETURNING player_id,club_id',[room.id,round])).rows;
   for(const x of back){await c.query('UPDATE lineups SET starters=NULL WHERE room_id=$1 AND $2=ANY(starters)',[room.id,x.player_id]);await note(c,room.id,`↩️ Fim do empréstimo: ${pname(x.player_id)} voltou ao ${cname(x.club_id)}.`);}
-  // premiação por jogo: vitória € 1 mi, empate € 0,3 mi (todas as partidas recém-jogadas desta jornada, em qualquer competição)
-  {const MP=await c.query(`UPDATE matches m SET prize_paid=true FROM competitions k WHERE m.comp_id=k.id AND k.room_id=$1 AND k.season=$2 AND m.played AND m.prize_paid IS NULL RETURNING m.home,m.away,m.hg,m.ag`,[room.id,room.season]);const pay=new Map();
-   for(const m of MP.rows){const [h,a]=m.hg>m.ag?[1e6,0]:m.hg<m.ag?[0,1e6]:[3e5,3e5];if(h)pay.set(m.home,(pay.get(m.home)||0)+h);if(a)pay.set(m.away,(pay.get(m.away)||0)+a);}
-   for(const [cid,v] of pay)await c.query('UPDATE room_clubs SET budget=budget+$3 WHERE room_id=$1 AND club_id=$2',[room.id,cid,v]);
-   if(MP.rows.length)await note(c,room.id,`💰 Premiação por jogo da jornada ${round}: vitória € 1 mi, empate € 0,3 mi (${pay.size} clubes premiados).`);}
+  // premiação por jogo (config match_prizes): vitória/empate em qualquer competição; idempotente e ajusta se o placar mudar
+  await MP.settleRoom(c,room,{cname,round,note:t=>note(c,room.id,t)});
   // fim de cada liga nacional (38 rodadas jogadas): premiação por posição (config/europa.json prizes)
   {const LS=(await c.query("SELECT * FROM competitions WHERE room_id=$1 AND season=$2 AND kind='league' AND NOT prizes_paid",[room.id,room.season])).rows;
    const pen=new Map((await c.query('SELECT club_id,penalty_pts FROM room_clubs WHERE room_id=$1 AND penalty_pts<>0',[room.id])).rows.map(x=>[x.club_id,x.penalty_pts]));
@@ -51,7 +48,14 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   const me=mans.find(m=>m.user_id===r.user.id);let win=null;try{win=M.windowOf(room,await M.mainComp(pool,room));}catch(e){}
   // comps da temporada
   const comps=await q('SELECT * FROM competitions WHERE room_id=$1 AND season=$2 ORDER BY id',[room.id,room.season]);
-  s.json({comps,room:{code:room.code,name:room.name,status:room.status,season:room.season,market_day:room.market_day,current_matchday:room.current_matchday||0},admin:room.owner_id===r.user.id||!!r.user.admin,me:{nick:r.user.nick,club_id:me?.club_id||null},comp,phase:phase(room),window:win,cal:await calInfo(pool,room),clubs,managers:mans,prizes:CF.prizes,fmt:{n_clubs:L.CLUBS.length,league_rounds:C.LEAGUE_ROUNDS,turno1_end:C.TURNO1_END,mid_round:MID_ROUND,total_matchdays:C.TOTAL_MD,europe_lp:C.EUROPE_GAMES,europe_n:C.EUROPE_N,europe_lp_rounds:C.EUROPE_LP_ROUNDS,ucl_slots:C.UCL_SLOTS},meta_need:CF.meta_onze||6,pre_need:M.PRE_NEED,evolution:{enabled:EVO.enabled,description:EVO.description}});}));
+  s.json({comps,room:{code:room.code,name:room.name,status:room.status,season:room.season,market_day:room.market_day,current_matchday:room.current_matchday||0},admin:room.owner_id===r.user.id||!!r.user.admin,me:{nick:r.user.nick,club_id:me?.club_id||null},comp,phase:phase(room),window:win,cal:await calInfo(pool,room),clubs,managers:mans,prizes:CF.prizes,match_prizes:CF.match_prizes,fmt:{n_clubs:L.CLUBS.length,league_rounds:C.LEAGUE_ROUNDS,turno1_end:C.TURNO1_END,mid_round:MID_ROUND,total_matchdays:C.TOTAL_MD,europe_lp:C.EUROPE_GAMES,europe_n:C.EUROPE_N,europe_lp_rounds:C.EUROPE_LP_ROUNDS,ucl_slots:C.UCL_SLOTS},meta_need:CF.meta_onze||6,pre_need:M.PRE_NEED,evolution:{enabled:EVO.enabled,description:EVO.description}});}));
+ app.get('/api/rooms/:code/zc/ledger',auth,wrap(async(r,s)=>{const room=await member(r);
+  const club=+r.query.club||0;
+  const rows=await q(`SELECT l.id,l.club_id,l.match_id,l.amount,l.kind,l.text,l.created_at,m.home,m.away,m.hg,m.ag,m.played,m.prize_home,m.prize_away
+    FROM club_ledger l LEFT JOIN matches m ON m.id=l.match_id
+    WHERE l.room_id=$1${club?' AND l.club_id=$2':''} ORDER BY l.id DESC LIMIT 2000`,club?[room.id,club]:[room.id]);
+  const by_club={};for(const x of rows){(by_club[x.club_id]??=[]).push(x);}
+  s.json({match_prizes:CF.match_prizes,entries:rows,by_club});}));
  // Robson 04/11: aba Evolução – elenco do usuário com o progresso até o próximo +1 (só leitura, regras em evolution.js)
  // Somente leitura: média de overall do XI titular de todos os clubes (lineup salvo ou XI automático)
  app.get('/api/rooms/:code/zc/xi-medias',auth,wrap(async(r,s)=>{const room=await member(r);const out=[];for(const id of L.CLUBS){const x=await app.locals.xiFor(pool,room.id,id);const o=x.xi.filter(Boolean).map(p=>+p.overall);const avg=o.length?o.reduce((a,b)=>a+b,0)/o.length:0;out.push({club_id:id,club:uni.prepare('SELECT name FROM clubs WHERE id=?').get(id)?.name,avg:+avg.toFixed(2),min:Math.min(...o),max:Math.max(...o),n:o.length,formation:x.formation,xi:x.custom?'salvo':'auto'})}out.sort((a,b)=>b.avg-a.avg);s.json(out)}));
