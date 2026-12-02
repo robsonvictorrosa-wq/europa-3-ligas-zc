@@ -311,7 +311,7 @@ function drawXI(){const {l,signed,need}=XI;zTk();const sl=l.slots[XI.f];const st
  const C=l.tac_catalog,T=XI.tac;const nS=l.squad.filter(p=>p.shielded).length;
  const cards=(k,title)=>`<div class="tgrp"><div class="tgt">${title}</div><div class="tcards">${Object.entries(C[k]).map(([v,[nm,ds]])=>`<div class="tcard ${T[k]===v?'on':''}" onclick="zTac('${k}','${v}')"><b>${nm}</b><span>${ds}</span></div>`).join('')}</div></div>`;
  const opt=k=>`<select onchange="zTkSet('${k}',this.value)">${st.filter(Boolean).map(p=>`<option value="${p.id}" ${+XI.tk[k]===p.id?'selected':''}>${esc(p.name)} (${p.primary_position})</option>`).join('')}</select>`;
- const prow=(p,btn)=>`<div class="pl">${psq(p)}<div class="i"><b>${esc(p.name)}</b><span>${[p.primary_position,...(p.positions||[]).filter(x=>x!==p.primary_position)].join(' · ')} · ${p.age} anos</span></div><span class="ovr ovr-esc o${p.overall>=85?1:p.overall>=78?2:p.overall>=70?3:4}">${p.overall}${pt(p)}</span>${btn}</div>`;
+ const prow=(p,btn)=>`<div class="pl esc-pl">${psq(p)}<div class="i"><b>${esc(p.name)}</b><span>${[p.primary_position,...(p.positions||[]).filter(x=>x!==p.primary_position)].join(' · ')} · ${p.age} anos</span></div><span class="ovr ovr-esc o${p.overall>=85?1:p.overall>=78?2:p.overall>=70?3:4}">${p.overall}${pt(p)}</span>${btn}</div>`;
  const cr=myClub();
  app.innerHTML=`<div class="hero xhero"><div class="xtop">${badge(cr.name)}<div style="flex:1;min-width:0"><div class="kick">Escalação</div><h1 style="margin:0">${esc(cr.name)}</h1><div class="sub" style="margin:2px 0 0">${l.custom?'Escalação personalizada':'Auto-escalação'} · OVR ${ovr}</div></div><div class="xovr"><small>OVR</small>${ovr}</div></div>
   <div class="xinds">${ind('DEF')}${ind('MID')}${ind('ATT')}</div>

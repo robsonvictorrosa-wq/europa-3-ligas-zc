@@ -48,7 +48,7 @@ assert.strictEqual(db.prepare('SELECT count(*) n FROM players WHERE name=?').get
 const src=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(src,/created-players/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v26'/);
+assert.match(sw,/const V='e3-v27'/);
 
 db.close();
-console.log('ok: Kaio Jorge ATA 82-85 e Breno Bidon MC/MEI 80-85, import e cache e3-v26');
+console.log('ok: Kaio Jorge ATA 82-85 e Breno Bidon MC/MEI 80-85, import e cache e3-v27');

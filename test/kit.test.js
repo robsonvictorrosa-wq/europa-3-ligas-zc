@@ -188,7 +188,7 @@ const pg=fs.readFileSync(path.join(__dirname,'../pg.sql'),'utf8');
 assert.match(pg,/CREATE TABLE IF NOT EXISTS room_kits/);
 assert.match(pg,/CREATE TABLE IF NOT EXISTS room_shirts/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v26'/);
+assert.match(sw,/const V='e3-v27'/);
 assert.match(ui,/function kitPos\(x,y,sl\)/);
 assert.match(ui,/shirt-wrap/);
 assert.match(ui,/kit-top/);
@@ -230,6 +230,18 @@ assert.match(css,/rotateX\(16deg\)/);
 assert.match(css,/stroke-width:2px/);
 assert.match(css,/aspect-ratio:4\/7/);
 assert.match(css,/aspect-ratio:1\/2/);
+assert.match(css,/\.kit-tag \.kpos\{[^}]*min-width:33px/);
+assert.match(css,/\.kit-tag \.kpos\{[^}]*height:21px/);
+assert.match(css,/\.kit-tag \.kpos\{[^}]*font-size:12px/);
+assert.match(css,/\.kit-tag \.kovr\{[^}]*min-width:33px/);
+assert.match(css,/\.kit-tag \.kovr\{[^}]*height:21px/);
+assert.match(css,/\.kit-tag \.kovr\{[^}]*font-size:12px/);
+assert.match(css,/\.kit-tag \.psq,\.kit-tag \.kpos,\.kit-tag \.kovr\{min-width:24px;height:18px;font-size:11px/);
+assert.match(css,/\.pl\.esc-pl \.psq\{width:54px;height:54px;font-size:16px/);
+assert.match(css,/\.pl\.esc-pl \.ovr\.ovr-esc\{min-width:54px/);
+assert.match(css,/\.pl\.esc-pl \.ovr\.ovr-esc\{[^}]*font-size:20px/);
+assert.match(ui,/class=\"pl esc-pl\"/);
+
 assert.doesNotMatch(css,/aspect-ratio:4\/5/);
 
 testPersist().then(()=>console.log('ok: números 1-99 únicos e graváveis, cores fixas do clube, edição de cor desativada')).catch(e=>{console.error(e);process.exit(1);});
