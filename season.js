@@ -160,7 +160,10 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND (m.home=$3 OR m.away=$3) ORDER BY m.round,m.leg,m.id`,[room.id,room.season,clubId]);
    matches=matches.map(m=>({...m,comp_key:m.comp_kind==='cup'?'cup-'+m.league_key:(m.comp_kind==='league'?m.league_key:m.comp_kind)}));
   }
-  const built=Cal.buildClubCalendar({clubId,fixtures:fx,matches,slotAt:k=>AGZ.slotAt(k),agenda:AGZ.AG});
+  const openStages=(room.status==='season'||room.status==='finished')
+    ?await q("SELECT c.kind,m.stage,COUNT(*)::int n FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND m.stage IN ('prelim','playoff','r16','qf','sf','final') GROUP BY c.kind,m.stage",[room.id,room.season])
+    :[];
+  const built=Cal.buildClubCalendar({clubId,fixtures:fx,matches,slotAt:k=>AGZ.slotAt(k),agenda:AGZ.AG,openStages});
   const by=Object.fromEntries(clubs.map(c=>[c.id,c]));
   const games=built.games.map(g=>({...g,home_name:by[g.home]?.name,away_name:by[g.away]?.name,home_abbr:by[g.home]?.abbr,away_abbr:by[g.away]?.abbr,opp:g.venue==='H'?g.away:g.home,opp_name:g.venue==='H'?by[g.away]?.name:by[g.home]?.name,opp_abbr:g.venue==='H'?by[g.away]?.abbr:by[g.home]?.abbr}));
   s.json({club:meta(clubId),admin,needs_club:false,clubs,games,windows:built.windows,start_set:!!AGZ.AG.matches_start,current_matchday:room.current_matchday||0,status:room.status,season:room.season});

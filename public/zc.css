@@ -274,6 +274,9 @@ html{background:#000}
 .ck-ucl.cal-d,.cal-d.ck-ucl{box-shadow:inset 0 2px 0 #9DB4FF}
 .ck-el.cal-d,.cal-d.ck-el{box-shadow:inset 0 2px 0 #E8B894}
 .ck-cup.cal-d,.cal-d.ck-cup{box-shadow:inset 0 2px 0 #C4B5FD}
+.cal-m.ph{opacity:.95}
+.cal-m.ph.eliminated,.cal-m.ph.bye{opacity:.55}
+.cal-st{font-size:9px;letter-spacing:.06em;color:#9CA3AF;text-transform:lowercase}
 .cal-leg{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;font-size:11px;color:#9CA3AF}
 .cal-leg span:before{content:"";display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle;background:#E5E7EB}
 .cal-leg .ck-ucl:before{background:#9DB4FF}

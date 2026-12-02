@@ -457,11 +457,18 @@ async function zCalendario(ym){if(!await need('calendario'))return;
  while(cells.length%7)cells.push({out:1,d:0,k:''});
  const tag=k=>({league:'LIGA',pl:'LIGA',ll:'LIGA',sa:'LIGA',ucl:'UCL',el:'EL',cup:'COPA','cup-pl':'COPA','cup-ll':'COPA','cup-sa':'COPA'}[k]||(k||'').toUpperCase().slice(0,4));
  const cell=c=>{if(c.out)return `<div class="cal-d out"></div>`;
-  const g=c.games[0],gs=c.games,w=c.win[0];
+  const gs=c.games,w=c.win[0];
+  const real=gs.find(x=>x.id);
+  const kind=gs.find(x=>x.comp_kind&&x.comp_kind!=='league')?.comp_kind||gs[0]?.comp_kind||'league';
   const cls=['cal-d',gs.length?'match':'',w?'win':'',gs.some(x=>x.played)?'played':''].filter(Boolean).join(' ');
   if(!gs.length&&!w)return `<div class="${cls}"><span class="cal-n">${c.d}</span></div>`;
   if(!gs.length){const lab=w.stage==='pre'?'PRÉ':(w.auction_start&&c.k>=ymd(w.auction_start)&&c.k<=ymd(w.auction_close)?'LEILÃO':'MERCADO');return `<div class="${cls}"><span class="cal-n">${c.d}</span><span class="cal-w">${lab}</span></div>`;}
-  return `<div class="${cls} ck-${gs[0].comp_kind||'league'}" ${gs[0].id?`onclick="location.hash='#/jogo/${gs[0].id}'"`:''}><span class="cal-n">${c.d}</span>${gs.map(x=>{const opp=x.opp_abbr||abbr(x.opp_name||'');const sc=x.played?(x.venue==='H'?`${x.hg}-${x.ag}`:`${x.ag}-${x.hg}`):'';return `<div class="cal-m"><span class="cal-ha">${x.venue==='H'?'Casa':'Fora'}</span><span class="cal-cp">${tag(x.comp_key||x.comp_kind)}</span><span class="cal-opp">${badge(x.opp_name||'?')}<b>${esc(opp)}</b></span>${sc?`<span class="cal-sc">${sc}</span>`:''}</div>`;}).join('')}</div>`;};
+  return `<div class="${cls} ck-${kind}" ${real?`onclick="location.hash='#/jogo/${real.id}'"`:''}><span class="cal-n">${c.d}</span>${gs.map(x=>{
+    const lab=x.label||tag(x.comp_key||x.comp_kind);
+    if(x.placeholder){const st=x.status==='eliminated'?'fora':x.status==='bye'?'—':'';return `<div class="cal-m ph ${x.status||''}"><span class="cal-cp">${esc(lab)}</span>${st?`<span class="cal-st">${st}</span>`:''}</div>`;}
+    const opp=x.opp_abbr||abbr(x.opp_name||'');const sc=x.played?(x.venue==='H'?`${x.hg}-${x.ag}`:`${x.ag}-${x.hg}`):'';
+    return `<div class="cal-m"><span class="cal-ha">${x.venue==='H'?'Casa':'Fora'}</span><span class="cal-cp">${esc(lab)}</span><span class="cal-opp">${badge(x.opp_name||'?')}<b>${esc(opp)}</b></span>${sc?`<span class="cal-sc">${sc}</span>`:''}</div>`;
+  }).join('')}</div>`;};
  const nodate=!(d.start_set)&& (d.games||[]).some(g=>!g.at);
  const list=nodate?`<div class="card warn"><b>O administrador ainda não definiu a data de início.</b><p class="sub" style="margin:4px 0 0">Os jogos já estão no calendário e ganham dia e hora quando a agenda for ligada.</p></div><div class="cal-list">${(d.games||[]).map(g=>`<div class="cal-li"><span class="sub">Jornada ${g.matchday||'—'}</span> <b>${g.venue==='H'?'Casa':'Fora'}</b> · ${esc(g.comp||'')} · ${esc(g.opp_name||'')}</div>`).join('')}</div>`:'';
  app.innerHTML=`<div class="cal-wrap"><div class="cal-head"><h2>📅 Calendário</h2>${pick}</div>
