@@ -4,7 +4,9 @@
       "id": 96200000,
       "name": "Kaio Jorge",
       "pos": "ATA",
-      "positions": ["ATA"],
+      "positions": [
+        "ATA"
+      ],
       "overall": 82,
       "potential": 85,
       "age": 24,
@@ -16,6 +18,26 @@
       "weak_foot": 3,
       "skill_moves": 4,
       "club_id": 757
+    },
+    {
+      "id": 96200001,
+      "name": "Breno Bidon",
+      "pos": "MC",
+      "positions": [
+        "MC",
+        "MEI"
+      ],
+      "overall": 80,
+      "potential": 85,
+      "age": 21,
+      "dob": "2005-02-20",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 178,
+      "weight_kg": 70,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 728
     }
   ]
 }
