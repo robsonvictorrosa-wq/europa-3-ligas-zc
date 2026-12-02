@@ -1,8 +1,9 @@
 function makeInGame({C,LIB,isFree}){
  const AUC=[...C.values()].find(c=>c.name==='Leilão ZC')?.id;
  const LENDAS=[...C.values()].find(c=>c.name==='Lendas')?.id;
- // Clube ATUAL da sala, não o da base FC27. Lendas ainda no clube Lendas não entram no mercado.
- return (id,clubId)=>{const b=+clubId;if(!Number.isFinite(b))return false;if(LENDAS!=null&&b===LENDAS)return false;return LIB.has(b)||(AUC!=null&&b===AUC)||!!(isFree&&isFree(b));};
+ const SUR=[...C.values()].find(c=>c.name==='Leilão surpresa')?.id;
+ // Clube ATUAL da sala, não o da base FC27. Lendas ainda no clube Lendas e jogadores do leilão surpresa não entram no mercado.
+ return (id,clubId)=>{const b=+clubId;if(!Number.isFinite(b))return false;if(LENDAS!=null&&b===LENDAS)return false;if(SUR!=null&&b===SUR)return false;return LIB.has(b)||(AUC!=null&&b===AUC)||!!(isFree&&isFree(b));};
 }
 const TRX=require('./dt').trx;
 // Etapa 4: mercado de transferências por sala (ver CRITERIOS_MERCADO.md)

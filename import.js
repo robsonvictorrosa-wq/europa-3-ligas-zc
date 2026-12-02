@@ -87,6 +87,7 @@ db.prepare("INSERT INTO clubs(name,league_id,n_players,overall,squad_value,wage_
 
 require('./gen-attrs')(db);
 require('./lendas').insertSqlite(db);
+require('./leilao-surpresa').insertSqlite(db);
 require('./player-overrides').apply(db,CF);
 require('./recalc-values').runSqlite(db);
 console.log('Europa 3 Ligas ZC:',CF.clubs.length,'clubes; verbas e nomes aplicados (Inter/Milan/Atalanta).');

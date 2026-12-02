@@ -1,0 +1,20 @@
+{
+  "_doc": "Leilão surpresa de 02/12/2026: 11 jogadores do Brasileirão, aberto até 12:00 (Brasília), só para clubes que não levaram lenda no leilão de 30/11. Lance mínimo 50% do valor, sem máximo, 1 por clube, lance não pode ser retirado, prorrogação de 60 s nos últimos 5 minutos.",
+  "club": "Leilão surpresa",
+  "opens_at": "2026-12-02T08:00:00-03:00",
+  "closes_at": "2026-12-02T12:00:00-03:00",
+  "id_start": 96100000,
+  "players": [
+    {"name":"Pedro Morisco","pos":"GOL","overall":83,"potential":85,"nationality":"Brasil","preferred_foot":"Direito","height_cm":192,"weight_kg":86,"weak_foot":3,"skill_moves":1,"positions":["GOL"],"dob":"2004-04-10"},
+    {"name":"Renan Lodi","pos":"LE","overall":81,"potential":81,"nationality":"Brasil","preferred_foot":"Esquerdo","height_cm":173,"weight_kg":68,"weak_foot":3,"skill_moves":3,"positions":["LE","ME"],"dob":"1998-04-08"},
+    {"name":"Agustín Giay","pos":"LD","overall":78,"potential":83,"nationality":"Argentina","preferred_foot":"Direito","height_cm":180,"weight_kg":75,"weak_foot":3,"skill_moves":3,"positions":["LD","MD"],"dob":"2004-01-16"},
+    {"name":"Gustavo Gómez","id":218191,"pos":"ZAG","overall":82,"potential":82,"source":"fc27"},
+    {"name":"Thiago Silva","pos":"ZAG","overall":83,"potential":83,"nationality":"Brasil","preferred_foot":"Direito","height_cm":183,"weight_kg":79,"weak_foot":3,"skill_moves":2,"positions":["ZAG"],"dob":"1984-09-22"},
+    {"name":"Marlon Freitas","pos":"VOL","overall":81,"potential":82,"nationality":"Brasil","preferred_foot":"Direito","height_cm":176,"weight_kg":70,"weak_foot":3,"skill_moves":3,"positions":["VOL","MC"],"dob":"1995-03-15"},
+    {"name":"Lucas Paquetá","id":233927,"pos":"MC","overall":82,"potential":83,"source":"fc27","add_positions":["MC"]},
+    {"name":"Neymar","pos":"MEI","overall":85,"potential":85,"nationality":"Brasil","preferred_foot":"Esquerdo","height_cm":175,"weight_kg":68,"weak_foot":5,"skill_moves":5,"positions":["MEI","PE","PD"],"dob":"1992-02-05"},
+    {"name":"Samuel Lino","pos":"PE","overall":83,"potential":84,"nationality":"Brasil","preferred_foot":"Direito","height_cm":178,"weight_kg":73,"weak_foot":3,"skill_moves":4,"positions":["PE","ME"],"dob":"1999-12-23"},
+    {"name":"Jhon Arias","id":241602,"pos":"PD","overall":82,"potential":82,"source":"fc27","add_positions":["PD"]},
+    {"name":"Pedro","pos":"ATA","overall":83,"potential":83,"nationality":"Brasil","preferred_foot":"Direito","height_cm":185,"weight_kg":78,"weak_foot":4,"skill_moves":4,"positions":["ATA"],"dob":"1997-06-20"}
+  ]
+}
