@@ -1,0 +1,21 @@
+{
+  "players": [
+    {
+      "id": 96200000,
+      "name": "Kaio Jorge",
+      "pos": "ATA",
+      "positions": ["ATA"],
+      "overall": 82,
+      "potential": 85,
+      "age": 24,
+      "dob": "2002-01-19",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 182,
+      "weight_kg": 78,
+      "weak_foot": 3,
+      "skill_moves": 4,
+      "club_id": 757
+    }
+  ]
+}

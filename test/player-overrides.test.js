@@ -41,10 +41,29 @@ const fit=TT.fit({primary_position:rayan.primary_position,positions:pos},'PE');
 assert.strictEqual(fit,1);
 assert.ok(fit>TT.fit({primary_position:'MD',positions:['MD','PD']},'PE'));
 
+
+const hugo=db.prepare('SELECT * FROM players WHERE id=276570').get();
+assert.strictEqual(hugo.name,'Hugo Souza');
+assert.strictEqual(hugo.nationality,'Brasil');
+assert.strictEqual(hugo.primary_position,'GOL');
+assert.strictEqual(hugo.overall,81);
+assert.strictEqual(hugo.potential,83);
+assert.strictEqual(hugo.age,27);
+assert.strictEqual(+hugo.market_value,VAL({overall:81,potential:83,age:hugo.age}));
+assert.strictEqual(+hugo.market_value,29000000);
+const hs=JSON.parse(hugo.stats);
+assert.strictEqual(hs.gk_diving,82);
+assert.strictEqual(hs.gk_handling,79);
+assert.strictEqual(hs.gk_kicking,73);
+assert.strictEqual(hs.gk_reflexes,84);
+assert.strictEqual(hs.gk_positioning,80);
+assert.strictEqual(hs.reactions,77);
+assert.ok(CF.player_overrides.some(o=>o.player_id===276570&&o.overall===81&&o.potential===83));
+
 const src=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(src,/player-overrides/);
 assert.ok(CF.player_overrides.some(o=>o.player_id===167495&&o.overall===84));
 assert.ok(CF.player_overrides.some(o=>o.player_id===83494&&o.add_positions.includes('PE')));
 
 db.close();
-console.log('ok: Neuer 84 com atributos e valor recalculados; Rayan ganha PE e pode ser escalado nessa posição');
+console.log('ok: Neuer 84, Hugo Souza 81-83 e Rayan com PE; atributos e valor recalculados');
