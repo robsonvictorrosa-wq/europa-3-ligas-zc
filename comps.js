@@ -10,6 +10,7 @@ const turno1End=k=>TURNO1_END[k];
 const uclSlots=k=>UCL_SLOTS[k];
 
 // 65 jornadas (ver DECISOES.md). Mid após a 29ª (3 ligas na R19, 8ª jornada europeia).
+// Copas e mata-mata europeu ficam entre as rodadas da liga; só a final europeia vem depois da rodada 38.
 // As três ligas jogam 38 rodadas no mesmo ritmo. Rodada 1 permanece em 05/12 às 12:00 (Brasília).
 function buildPlan(){
  const p=[];
@@ -29,16 +30,19 @@ function buildPlan(){
  C('prelim',1);L(17);C('prelim',2);
  L(18);L(19);
  const midAfter=p.length; // 29
- EK('playoff',1);L(20);EK('playoff',2);L(21);
- EK('r16',1);L(22);EK('r16',2);L(23);
- C('r16',1);L(24);C('r16',2);L(25);
- EK('qf',1);L(26);EK('qf',2);L(27);
- C('qf',1);L(28);C('qf',2);
- EK('sf',1);L(29);EK('sf',2);L(30);
- C('sf',1);L(31);C('sf',2);
- for(let n=32;n<=36;n++)L(n);
- L(37);L(38);
- EK('final',1);C('final',1);C('final',2);
+ // Depois da janela do meio (02/12/2026, pedido do Robson): copas nacionais e mata-mata europeu (até a semi)
+ // misturados com as rodadas 20–38. Só a final europeia fica depois da rodada 38. Cada fase tem pelo menos
+ // uma rodada de liga antes da seguinte (tempo de definir os confrontos). Cada dia (2 jornadas) junta uma
+ // jornada de mata-mata com uma da liga, para só os times ainda vivos jogarem duas vezes no mesmo dia.
+ EK('playoff',1);L(20);EK('playoff',2);L(21);L(22);
+ EK('r16',1);L(23);EK('r16',2);L(24);
+ C('r16',1);L(25);C('r16',2);L(26);
+ EK('qf',1);L(27);EK('qf',2);L(28);
+ C('qf',1);L(29);C('qf',2);L(30);
+ EK('sf',1);L(31);EK('sf',2);L(32);
+ C('sf',1);L(33);C('sf',2);L(34);L(35);
+ C('final',1);L(36);C('final',2);L(37);L(38);
+ EK('final',1);
  return p.map((x,i)=>({...x,matchday:i+1,mid_after:i+1===midAfter}));
 }
 const PLAN=buildPlan();

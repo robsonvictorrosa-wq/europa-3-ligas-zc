@@ -65,6 +65,34 @@ assert.strictEqual(C.PLAN.filter(s=>s.kind==='league'&&s.rounds.pl&&!s.rounds.sa
 assert.strictEqual(C.PLAN.find(s=>s.kind==='league'&&s.rounds.sa===19).matchday,C.MID_MD);
 assert.strictEqual(C.PLAN.filter(s=>s.kind==='europe_ko'&&s.stage==='playoff').length,2);
 assert.strictEqual(C.PLAN.filter(s=>s.kind==='europe_ko'&&s.stage==='final').length,1);
+{
+  // Mistura (02/12/2026): copas e mata-mata europeu entre as rodadas da liga; só a final europeia depois da 38.
+  const P=C.PLAN;
+  const last38=P.find(s=>s.kind==='league'&&s.rounds.pl===38).matchday;
+  const md=(kind,stage,leg)=>P.find(s=>s.kind===kind&&s.stage===stage&&(s.leg||0)===(leg||0)).matchday;
+  const lpEnd=P.find(s=>s.kind==='europe_lp'&&s.round===8).matchday;
+  assert.strictEqual(P[P.length-1].kind,'europe_ko');
+  assert.strictEqual(P[P.length-1].stage,'final');
+  assert.strictEqual(P[P.length-1].matchday,last38+1,'só a final europeia depois da rodada 38');
+  assert.ok(P.filter(s=>s.matchday>last38).length===1);
+  assert.ok(P.filter(s=>s.kind==='cup').every(s=>s.matchday<last38),'copas (final inclusive) antes da última rodada da liga');
+  assert.ok(P.filter(s=>s.kind==='europe_ko'&&s.stage!=='final').every(s=>s.matchday<last38&&s.matchday>lpEnd),'mata-mata europeu só depois da fase de liga europeia');
+  for(const [kind,list] of [['europe_ko',['playoff','r16','qf','sf']],['cup',['prelim','r16','qf','sf','final']]]){
+    for(let i=0;i<list.length-1;i++){
+      const volta=md(kind,list[i],2),ida=md(kind,list[i+1],1);
+      assert.ok(ida-volta>=2,`${kind} ${list[i+1]} precisa de espaço depois de ${list[i]}`);
+    }
+    for(const st of list){
+      const d=md(kind,st,2)-md(kind,st,1);
+      assert.ok(d>=2,`${kind} ${st}: ida e volta com uma rodada no meio`);
+    }
+  }
+  // espalhado: nenhuma sequência longa só de liga depois da janela do meio e KO a cada poucos jogos
+  let run=0,maxRun=0;for(const s of P.filter(s=>s.matchday>C.MID_MD)){if(s.kind==='league'){run++;maxRun=Math.max(maxRun,run);}else run=0;}
+  assert.ok(maxRun<=3,'no máximo 3 rodadas de liga seguidas depois da janela do meio');
+  // o mid e a rodada 1 não mudam
+  assert.strictEqual(P[0].kind,'league');assert.strictEqual(P[0].matchday,1);
+}
 
 const ranked=[...Array(30)].map((_,i)=>1000+i);
 const po=C.europePlayoffPairs(ranked);

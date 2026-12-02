@@ -58,7 +58,7 @@ Sem data de início fixa: o admin escolhe o dia 0 no painel (`Começar nova temp
 - Dia 0: leilão de pré-temporada 12:00–20:00; mercado 21:40 até o dia 4 às 23:59.
 - Jornada 1 no dia 5, às 12:00. Duas jornadas por dia (12:00 e 19:00).
 - Sequência: 8 blocos de (liga, liga, europeia) até a 16ª das 3 ligas e as 8 jornadas da fase de liga europeia; preliminar das copas em volta da 17ª; rodadas 18 e 19 das três ligas; **janela do meio depois da jornada 29**.
-- Depois da janela: mata-mata europeu e das copas intercalado com as ligas (rodadas 20–38 das três). Em seguida a final europeia (jogo único) e a final das copas (ida e volta).
+- Depois da janela: mata-mata europeu (até a semi) e as fases das copas (final inclusive, ida e volta) ficam misturados com as rodadas 20–38 das três ligas, sempre com pelo menos uma rodada de liga entre as fases. Só a final europeia (jogo único) vem depois da rodada 38 (02/12/2026, pedido do Robson).
 - Na temporada 1 a jornada 1 permanece em **05/12/2026 às 12:00** (Brasília). A janela do meio e a última jornada (09/01/2027) caem nas mesmas datas de antes, porque saiu 1 jornada antes do meio e o meio passou da 30ª para a 29ª.
 - **Janela do fim** no dia seguinte à última jornada (leilão 12:00–21:00, mercado até o outro dia 21:00).
 
@@ -94,3 +94,5 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - O calendário completo (38 rodadas das 3 ligas, fase de liga da Champions e da Europa League com 8 jogos, e a preliminar das 3 copas em ida e volta) é gerado na sala sem fechar o mercado e sem antecipar jogos. A rodada 1 permanece em 05/12/2026 às 12:00 (Brasília).
 - Na fase de liga da Champions e da Europa League, nenhum jogo é entre clubes do mesmo país: cada time enfrenta 4 de cada um dos outros 2 países, com 4 jogos em casa e 4 fora (2 e 2 contra cada país).
 - O calendário de cada clube mostra as datas-base de todas as fases de mata-mata da copa nacional dele e da sua competição europeia (playoff, oitavas, quartas, semi e final), mesmo antes de o confronto existir. Quem está eliminado ou não joga aquela fase vê a data como “fora” ou “—”.
+
+- **Mistura do calendário (02/12/2026):** mudaram só as datas das jornadas 30–65; os confrontos gerados continuam os mesmos. Rodada 1 em 05/12 12:00 e janela do meio em 19/12 seguem iguais; a última rodada da liga é 09/01/2027 12:00 e a final da Champions e da Europa League é 09/01/2027 19:00 (a temporada continua terminando em 09/01).
