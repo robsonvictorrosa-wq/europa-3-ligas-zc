@@ -91,6 +91,15 @@ assert.match(src,/SURM\.canClubBid/);
 assert.match(src,/SURM\.PRE_WIN_SQL/);
 assert.match(src,/seedRoom\(pool,uni,room\)/);
 assert.match(src,/setInterval\(closeSurpresa/);
+
+const seed=fs.readFileSync(path.join(__dirname,'../leilao-surpresa.js'),'utf8');
+assert.match(seed,/restoreSoldOwnership/);
+assert.match(seed,/const restored=await restoreSoldOwnership\(pool,room\)/);
+// o seed não pode devolver o jogador vendido ao clube do leilão
+assert.match(seed,/ON CONFLICT\(room_id,player_id\) DO UPDATE SET overall=/);
+assert.doesNotMatch(seed,/DO UPDATE SET club_id=\$3/);
+assert.match(seed,/l\.stage='surpresa' AND l\.status='sold'/);
+assert.match(seed,/rp\.club_id IS DISTINCT FROM x\.to_club/);
 assert.doesNotMatch(src,/auction_open=true.*surpresa/);
 
 const ui=fs.readFileSync(path.join(__dirname,'../public/zc.js'),'utf8');
@@ -101,7 +110,7 @@ assert.doesNotMatch(ui,/Todos os clubes podem dar lance/);
 assert.doesNotMatch(ui,/11:55 de 30\/10/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v20'/);
+assert.match(sw,/const V='e3-v21'/);
 
 const imp=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(imp,/require\('\.\/leilao-surpresa'\)\.insertSqlite\(db\)/);
@@ -111,4 +120,4 @@ assert.match(mkt,/c\.name==='Leilão surpresa'/);
 assert.match(mkt,/if\(SUR!=null&&b===SUR\)return false/);
 
 db.close();
-console.log('ok: leilão surpresa com 11 jogadores, elegíveis, mercado aberto e cache e3-v20');
+console.log('ok: leilão surpresa com 11 jogadores, seed não sobrescreve clube vendido, cache e3-v21');

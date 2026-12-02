@@ -119,7 +119,7 @@ async function seedRoom(pool,uni,room){
   for(const p of rows){
     await pool.query(`INSERT INTO room_players(room_id,player_id,club_id,overall,potential,age,wage,market_value,contract_end)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-      ON CONFLICT(room_id,player_id) DO UPDATE SET club_id=$3,overall=$4,potential=$5,age=$6,wage=COALESCE(room_players.wage,$7),market_value=$8,contract_end=COALESCE(room_players.contract_end,$9)`,
+      ON CONFLICT(room_id,player_id) DO UPDATE SET overall=$4,potential=$5,age=$6,wage=COALESCE(room_players.wage,$7),market_value=$8,contract_end=COALESCE(room_players.contract_end,$9)`,
       [room.id,p.id,cid,p.overall,p.potential,p.age,p.wage,p.market_value,p.contract_end||2028]);
   }
   const opens=CFG.opens_at,closes=CFG.closes_at;
@@ -137,7 +137,27 @@ async function seedRoom(pool,uni,room){
     await pool.query('UPDATE rooms SET version=version+1 WHERE id=$1',[room.id]);
   }
   console.log('leilão surpresa: sala',room.code,'lotes novos',added);
-  return {ok:1,added,club_id:cid,n:rows.length};
+  const restored=await restoreSoldOwnership(pool,room);
+  return {ok:1,added,club_id:cid,n:rows.length,restored:restored.restored||0};
 }
 
-module.exports={CFG,ID0,EXCL_ERR,PRE_WIN_SQL,defMin,wageOf,ageOn,pidOf,canClubBid,describe,list,clubId,insertSqlite,seedRoom,LIB};
+// Se o jogador já foi vendido, o clube atual é o da última transferência ok (não o clube do leilão).
+// Não mexe em verba: a cobrança acontece só no execute da venda.
+async function restoreSoldOwnership(pool,room){
+  if(!room)return {ok:0,restored:0};
+  const {rows}=await pool.query(`UPDATE room_players rp SET club_id=x.to_club
+    FROM (
+      SELECT DISTINCT ON (t.player_id) t.player_id, t.to_club
+      FROM transfers t
+      JOIN auction_lots l ON l.room_id=t.room_id AND l.player_id=t.player_id AND l.season=$2 AND l.stage='surpresa' AND l.status='sold'
+      WHERE t.room_id=$1 AND t.status='ok'
+      ORDER BY t.player_id, t.created_at DESC, t.id DESC
+    ) x
+    WHERE rp.room_id=$1 AND rp.player_id=x.player_id AND rp.club_id IS DISTINCT FROM x.to_club
+    RETURNING rp.player_id, rp.club_id`,[room.id,room.season]);
+  if(rows.length)await pool.query('UPDATE rooms SET version=version+1 WHERE id=$1',[room.id]);
+  if(rows.length)console.log('leilão surpresa: restaurados',rows.length,'jogadores vendidos na sala',room.code);
+  return {ok:1,restored:rows.length,players:rows};
+}
+
+module.exports={CFG,ID0,EXCL_ERR,PRE_WIN_SQL,defMin,wageOf,ageOn,pidOf,canClubBid,describe,list,clubId,insertSqlite,seedRoom,restoreSoldOwnership,LIB};
