@@ -10,7 +10,7 @@ const validYmd=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))&&!isNaN(Date.parse(s
 // start = 1º dia da pré-temporada (AAAA-MM-DD, Brasília). Padrão:
 //  dia 0: leilão de pré 12:00–20:00, mercado 21:40 até o dia 4 às 23:59; jornada 1 no dia 5 às 12:00;
 //  2 jornadas por dia (12:00 e 19:00); janela do meio depois da jornada MID_MD (liga R19 + 8ª europeia);
-//  janela do fim depois da última jornada (sem jogos depois).
+//  sem leilão nem mercado depois da última jornada: a virada de temporada é pelo painel.
 function build(start,{paused=false,prev=BASE}={}){if(!validYmd(start))throw new Error('Data inválida (use AAAA-MM-DD)');
  const slots=(prev.slots&&prev.slots.length?prev.slots:['12:00','19:00']).slice(),n=slots.length;
  const midAfter=C.MID_MD,total=C.TOTAL_MD;
@@ -19,16 +19,13 @@ function build(start,{paused=false,prev=BASE}={}){if(!validYmd(start))throw new 
  const midResume=addDays(midDay,4);
  const rest=total-midAfter;
  const lastDay=addDays(midResume,Math.floor((Math.max(rest,1)-1)/n));
- const endAuction=addDays(lastDay,1);
- const endClose=addDays(lastDay,2);
- return {_doc_season:`Agenda gerada pelo painel: pré-temporada em ${start}, jornada 1 em ${m0}, ${total} jornadas (2 por dia), janela do meio após a jornada ${midAfter}, última jornada em ${lastDay}.`,
+ return {_doc_season:`Agenda gerada pelo painel: pré-temporada em ${start}, jornada 1 em ${m0}, ${total} jornadas (2 por dia), janela do meio após a jornada ${midAfter}, última jornada em ${lastDay}. Sem leilão nem mercado depois da última jornada.`,
   paused:!!paused,room:prev.room||'LIGA',
   auction_start:at(start,'12:00'),auction_close:at(start,'20:00'),market_close:at(addDays(start,4),'23:59'),
   pre_market_during_rounds:prev.pre_market_during_rounds!==undefined?!!prev.pre_market_during_rounds:true,
   penalty_at_market_close:prev.penalty_at_market_close!==undefined?!!prev.penalty_at_market_close:true,
   market_open:at(start,'21:40'),matches_start:m0,start_slot:0,slots,
-  windows:{mid:{after_round:midAfter,market_open:at(midDay,'21:00'),auction_start:at(addDays(midDay,1),'12:00'),auction_close:at(addDays(midDay,1),'20:00'),market_close:at(addDays(midDay,3),'20:00'),resume:midResume,resume_slot:0},
-   end:{after_round:total,auction_start:at(endAuction,'12:00'),auction_close:at(endAuction,'21:00'),market_close:at(endClose,'21:00'),resume:addDays(lastDay,3)}},
+  windows:{mid:{after_round:midAfter,market_open:at(midDay,'21:00'),auction_start:at(addDays(midDay,1),'12:00'),auction_close:at(addDays(midDay,1),'20:00'),market_close:at(addDays(midDay,3),'20:00'),resume:midResume,resume_slot:0}},
   final_at:at(lastDay,slots[(total-midAfter-1)%n]||slots[n-1]),
   total_matchdays:total,mid_matchday:midAfter};
 }

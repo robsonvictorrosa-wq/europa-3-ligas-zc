@@ -30,7 +30,9 @@ AG.apply(ag);
   assert.strictEqual(ucl.length,8,'ucl 8');
   assert.strictEqual(cup.length,0,'top 12 não joga preliminar');
   assert.ok(liga.every(g=>g.at),'datas da liga');
-  assert.strictEqual(windows.length,3);
+  assert.strictEqual(windows.length,2);
+  assert.ok(!windows.some(w=>w.stage==='end'),'sem janela de leilão/mercado no fim');
+  assert.ok(windows.some(w=>w.stage==='mid'));
   const r17=liga.find(g=>g.round===17);
   const r19=liga.find(g=>g.round===19);
   assert.ok(r17.matchday<C.MID_MD,'R17 antes da janela do meio');
@@ -102,4 +104,15 @@ AG.apply(ag);
 assert.strictEqual(Cal.mdOf({comp_kind:'ucl',stage:'final',leg:1}),C.PLAN.find(s=>s.kind==='europe_ko'&&s.stage==='final').matchday);
 assert.strictEqual(Cal.mdOf({comp_kind:'league',league_key:'sa',round:17}),C.PLAN.find(s=>s.kind==='league'&&s.rounds.sa===17).matchday);
 assert.strictEqual(Cal.mdOf({comp_kind:'league',league_key:'pl',round:38}),C.PLAN.find(s=>s.kind==='league'&&s.rounds.pl===38).matchday);
+
+{
+  const ag2=AG.build('2026-11-30');
+  assert.ok(!ag2.windows.end,'build() não cria janela do fim');
+  assert.ok(ag2.windows.mid.market_open);
+  const ws=Cal.windowsOf(ag2);
+  assert.strictEqual(ws.length,2);
+  assert.ok(ws.every(w=>w.stage!=='end'));
+  assert.ok(ws.every(w=>!w.market_close||new Date(w.market_close).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})<='2026-12-22'));
+}
+
 console.log('calendar.test.js OK');

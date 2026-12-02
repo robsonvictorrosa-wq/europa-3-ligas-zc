@@ -37,8 +37,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     out.push({info:`🏆 ${tb[0].name} campeão da ${lc.name}.`});}}
   // janela do meio: depois da jornada MID_ROUND (PL/LL R19, Serie A R17, 9ª jornada europeia), só se a agenda não tiver datas de mercado do meio
   if(round===MID_ROUND&&!((AG.windows||{}).mid||{}).market_open){await c.query("UPDATE rooms SET mkt_stage='mid',mkt_state='waiting',auction_open=false WHERE id=$1",[room.id]);await note(c,room.id,`🔨 Jornada ${MID_ROUND} concluída (fim do 1º turno das ligas): jogos parados até o leilão do meio e o mercado de 3 dias.`);out.push({info:'🔨 Leilão do meio pendente.'});}
-  // janela do fim: depois da última jornada
-  if(round===C.TOTAL_MD){await c.query("UPDATE rooms SET mkt_stage='end',mkt_state='waiting',auction_open=false WHERE id=$1",[room.id]);await note(c,room.id,'🔨 Temporada encerrada: leilão de fim de temporada e mercado de 24 h.');out.push({info:'🔨 Leilão de fim de temporada pendente.'});}
+  // fim da temporada: sem leilão nem mercado automático; a virada fica a cargo do admin no painel (Robson 02/12/2026).
+  if(round===C.TOTAL_MD){await note(c,room.id,'Temporada encerrada. A nova temporada é começada pelo administrador na Central da liga.');out.push({info:'Temporada encerrada.'});}
   out.push(...((await EVO.afterRound(c,room,comp,step))||[]));return out;});
  // ---------- leitura ----------
  const OVC=new Map();app.locals.zcOvCacheClear=id=>OVC.delete(id);
@@ -99,7 +99,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   for(const cid of L.CLUBS.filter(x=>!hum.has(x))){const sq=await R.squad(pool,room.id,cid,false);if(!sq.length)continue;const x=await app.locals.xiFor(pool,room.id,cid);const xi=new Set(x.xi.map(p=>p.id));sq.filter(p=>!xi.has(p.id)&&!p.loan_from).forEach(p=>out.push({id:p.id,name:p.name,pos:p.primary_position,overall:p.overall,age:p.age,club:cname(cid)}));}
   s.json(out.sort((a,b)=>b.overall-a.overall).slice(0,300));}));
  // ---------- calendário de mercado + leilão ----------
- // pre: leilão 22 (top 5 de over fora) -> mercado 7 dias; mid (após a rodada mid_window_round / windows.mid.after_round; 50 clubes = 24): leilão 22 -> 3 dias; end (fim da liga): leilão 11 -> 24 h
+ // pre: leilão 22 (top 5 de over fora) -> mercado 7 dias; mid (após a rodada mid_window_round): leilão 22 -> 3 dias. Sem janela de leilão/mercado no fim da temporada.
  const CAL={pre:{lots:22,hours:168,label:'Leilão de pré-temporada',mlabel:'Mercado da pré-temporada'},mid:{lots:22,hours:72,label:'Leilão do meio da fase de liga',mlabel:'Mercado do meio da fase de liga'},end:{lots:11,hours:24,label:'Leilão de fim da fase de liga',mlabel:'Mercado de fim da fase de liga'}};
  const MID_ROUND=C.MID_MD;
  const MIDW=()=>(AG.windows||{}).mid||{};const okDuring=room=>{const st=stOf(room);return (st==='pre'&&!!AG.pre_market_during_rounds)||(st==='mid'&&!!MIDW().market_open);};app.locals.zcMarketOkDuring=r=>okDuring(r);
@@ -109,7 +109,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   return rows.sort((a,b)=>b.avg-a.avg).slice(0,5).map(x=>x.cid);}
  const T5C=new Map();
  async function calInfo(db,room){const st=stOf(room),state=stateOf(room),c=CAL[st]||null;const [n]=(await db.query("SELECT count(*)::int n FROM auction_lots WHERE room_id=$1 AND season=$2 AND status='open' AND COALESCE(stage,'')<>'surpresa'",[room.id,room.season])).rows;
-  let excl=(room.auction_excl||[]),excl_preview=false;if(st==='pre'&&state==='waiting'){const k=room.id+':'+room.season,h=T5C.get(k);if(h&&h.t>Date.now()-60000)excl=h.v;else{excl=await top5(db,room);T5C.set(k,{t:Date.now(),v:excl});}excl_preview=true;}let next=null;if(state==='done'&&room.status==='season')next=st==='pre'?`Próximo: leilão após a rodada ${MID_ROUND}`:st==='mid'?'Próximo: leilão ao fim da fase de liga':'Sem mais janelas nesta temporada';
+  let excl=(room.auction_excl||[]),excl_preview=false;if(st==='pre'&&state==='waiting'){const k=room.id+':'+room.season,h=T5C.get(k);if(h&&h.t>Date.now()-60000)excl=h.v;else{excl=await top5(db,room);T5C.set(k,{t:Date.now(),v:excl});}excl_preview=true;}let next=null;if(state==='done'&&room.status==='season')next=st==='pre'?`Próximo: leilão após a rodada ${MID_ROUND}`:'Sem mais janelas nesta temporada';
   const [au]=(await db.query("SELECT max(closes_at) t FROM auction_lots WHERE room_id=$1 AND season=$2 AND status='open' AND stage='mid' AND closes_at IS NOT NULL",[room.id,room.season])).rows;
   return {stage:st,state,label:c?.label||null,mlabel:c?.mlabel||null,lots_max:c?.lots||0,hours:c?.hours||0,lots:n.n,until:state==='market'?new Date(room.mkt_until).toISOString():null,until_txt:state==='market'?M.brt(room.mkt_until):null,excl:st==='pre'?excl:[],excl_names:st==='pre'?excl.map(cname):[],excl_preview,next,mid_round:MID_ROUND,
    auction_open:!!room.auction_open,auction_until:au&&au.t?new Date(au.t).toISOString():null,auction_until_txt:au&&au.t?M.brt(au.t):null,blocks_rounds:room.status==='season'&&['waiting','auction','market'].includes(state)&&!(state==='market'&&okDuring(room))};}
@@ -213,7 +213,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  function targetStage(room){const st=stOf(room),state=stateOf(room);if(room.status==='finished')return null;
   if(CAL[st]&&['waiting','auction'].includes(state))return st;
   if(st==='mid'&&room.status==='season'&&MIDW().auction_close&&Date.now()<Date.parse(MIDW().auction_close))return 'mid';
-  if(!st||st==='pre')return 'mid';if(st==='mid')return 'end';return null;}
+  if(!st||st==='pre')return 'mid';return null;}
  app.locals.zcTargetStage=targetStage;
  const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  app.get('/api/rooms/:code/zc/admin/fc27',auth,wrap(async(r,s)=>{const room=await member(r);adminOnly(r);
