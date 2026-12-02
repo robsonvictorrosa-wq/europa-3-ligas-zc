@@ -93,6 +93,6 @@ assert.match(season,/formations:Object\.keys\(S\.FORMATIONS\)/);
 assert.match(season,/if\(!S\.FORMATIONS\[f\]\)throw fail\('Formação inválida'\)/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v14'/);
+assert.match(sw,/const V='e3-v15'/);
 
-console.log('ok: formações 4-1-2-3 e 5-2-3, auto-escalação e cache e3-v14');
+console.log('ok: formações 4-1-2-3 e 5-2-3, auto-escalação e cache e3-v15');

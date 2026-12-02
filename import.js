@@ -1,4 +1,4 @@
-// Importa data/fc27.json.gz -> data/game.db (universo limpo) e aplica os 58 clubes do Europa 3 Ligas ZC e as transferências iniciais.
+// Importa data/fc27.json.gz -> data/game.db (universo limpo) e aplica os 60 clubes do Europa 3 Ligas ZC e as transferências iniciais.
 const fs=require('fs'),D=require('better-sqlite3'),path=require('path');
 const src=JSON.parse(require('zlib').gunzipSync(fs.readFileSync(__dirname+'/data/fc27.json.gz')).toString('utf8'));
 if(fs.existsSync(__dirname+'/data/game.db'))fs.unlinkSync(__dirname+'/data/game.db');
@@ -29,9 +29,9 @@ db.exec(`UPDATE clubs SET n_players=(SELECT count(*) FROM players WHERE club_id=
  budget=(SELECT coalesce(sum(market_value),0)/8 FROM players WHERE club_id=clubs.id)`);
 console.log(db.prepare('select count(*) n from players').get(),db.prepare('select count(*) n from clubs').get(),db.prepare('select count(*) n from leagues').get());
 
-// ===== Europa 3 Ligas ZC: 58 clubes do FC27 limpo + transferências iniciais =====
+// ===== Europa 3 Ligas ZC: 60 clubes do FC27 limpo + transferências iniciais =====
 const CF=JSON.parse(fs.readFileSync(__dirname+'/config/europa.json','utf8'));
-// Destino das transferências: somente os 58 clubes masculinos de lib_clubs
+// Destino das transferências: somente os 60 clubes masculinos de lib_clubs
 // (liga oficial + gender M). Nomes iguais aos times femininos (Deportivo, Valencia, etc.) não entram.
 const findMenClub=db.prepare(`SELECT c.id,c.name,l.original_name,l.gender
   FROM clubs c JOIN leagues l ON l.id=c.league_id

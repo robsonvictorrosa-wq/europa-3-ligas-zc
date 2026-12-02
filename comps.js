@@ -1,16 +1,16 @@
-// Calendário global, chaveamento das copas (18 ou 20 times) e fase de liga europeia (29 times, 8 jogos em 9 jornadas).
+// Calendário global, chaveamento das copas (18 ou 20 times) e fase de liga europeia (30 times, 8 jogos em 8 jornadas).
 const E=require('./europa');
 const {leagueSchedule}=require('./leaguesched');
 
-const LEAGUE_ROUNDS={pl:38,ll:38,sa:34};
-const TURNO1_END={pl:19,ll:19,sa:17};
-const UCL_SLOTS={pl:10,ll:10,sa:9};
+const LEAGUE_ROUNDS={pl:38,ll:38,sa:38};
+const TURNO1_END={pl:19,ll:19,sa:19};
+const UCL_SLOTS={pl:10,ll:10,sa:10};
 const leagueRounds=k=>LEAGUE_ROUNDS[k];
 const turno1End=k=>TURNO1_END[k];
 const uclSlots=k=>UCL_SLOTS[k];
 
-// 66 jornadas (ver DECISOES.md). Mid após a 30ª (PL/LL R19, Serie A R17, 9ª jornada europeia).
-// Depois da 17ª e da 34ª da Serie A, um dia só com Premier e La Liga (2 jornadas) para elas completarem 38 rodadas.
+// 65 jornadas (ver DECISOES.md). Mid após a 29ª (3 ligas na R19, 8ª jornada europeia).
+// As três ligas jogam 38 rodadas no mesmo ritmo. Rodada 1 permanece em 05/12 às 12:00 (Brasília).
 function buildPlan(){
  const p=[];
  const L=(rounds,keys=['pl','ll','sa'])=>{
@@ -26,19 +26,18 @@ function buildPlan(){
  const EK=(st,leg)=>p.push({kind:'europe_ko',stage:st,leg,label:`${E.STAGE_NAMES[st]} europeia`+(st==='final'?'':(leg===1?' (ida)':' (volta)'))});
  const C=(st,leg)=>p.push({kind:'cup',stage:st,leg,label:`Copa nacional – ${E.STAGE_NAMES[st]}`+(leg===1?' (ida)':' (volta)')});
  for(let i=0;i<8;i++){L(2*i+1);L(2*i+2);U(i+1);}
- C('prelim',1);L(17);C('prelim',2);U(9);
- L({pl:18,ll:18},['pl','ll']);L({pl:19,ll:19},['pl','ll']);
- const midAfter=p.length; // 30
- const pll=n=>({pl:n,ll:n,sa:n-2}); // PL/LL 20–36 acompanham SA 18–34
- EK('playoff',1);L(pll(20));EK('playoff',2);L(pll(21));
- EK('r16',1);L(pll(22));EK('r16',2);L(pll(23));
- C('r16',1);L(pll(24));C('r16',2);L(pll(25));
- EK('qf',1);L(pll(26));EK('qf',2);L(pll(27));
- C('qf',1);L(pll(28));C('qf',2);
- EK('sf',1);L(pll(29));EK('sf',2);L(pll(30));
- C('sf',1);L(pll(31));C('sf',2);
- for(let n=32;n<=36;n++)L(pll(n));
- L({pl:37,ll:37},['pl','ll']);L({pl:38,ll:38},['pl','ll']);
+ C('prelim',1);L(17);C('prelim',2);
+ L(18);L(19);
+ const midAfter=p.length; // 29
+ EK('playoff',1);L(20);EK('playoff',2);L(21);
+ EK('r16',1);L(22);EK('r16',2);L(23);
+ C('r16',1);L(24);C('r16',2);L(25);
+ EK('qf',1);L(26);EK('qf',2);L(27);
+ C('qf',1);L(28);C('qf',2);
+ EK('sf',1);L(29);EK('sf',2);L(30);
+ C('sf',1);L(31);C('sf',2);
+ for(let n=32;n<=36;n++)L(n);
+ L(37);L(38);
  EK('final',1);C('final',1);C('final',2);
  return p.map((x,i)=>({...x,matchday:i+1,mid_after:i+1===midAfter}));
 }
@@ -46,78 +45,57 @@ const PLAN=buildPlan();
 const TOTAL_MD=PLAN.length;
 const MID_MD=PLAN.find(s=>s.mid_after).matchday;
 
-// Fase de liga europeia com 29 times, 8 jogos cada (4 casa, 4 fora), 9 jornadas
-// (8 de 13 jogos + 1 de 12; cada time folga 1 vez). Grafo circulante C_29(1,2,3,4):
-// cada um enfrenta ±1,±2,±3,±4; manda em casa contra +d (d=1..4). As folgas e o
-// emparelhamento saem de um algoritmo determinístico (padrão de folgas + matching exato).
-const EUROPE_N=29,EUROPE_LP_ROUNDS=9,EUROPE_GAMES=8;
+// Fase de liga europeia com 30 times, 8 jogos cada (4 casa, 4 fora), 8 jornadas
+// (15 jogos por jornada, sem folga). 1-fatoração do K_30 (fatores 0..7) e
+// equilíbrio de mando por inversão de caminho.
+const EUROPE_N=30,EUROPE_LP_ROUNDS=8,EUROPE_GAMES=8;
 
-function* byeAssignments29(){
- const N=29;
- for(let a=0;a<9;a++) for(let c=0;c<N;c++){
-  const b=Array(N).fill(-1);
-  const r5=(8+a)%9;
-  for(let t=0;t<5;t++) b[(c+t)%N]=r5;
-  let k=0;
-  for(let t=0;t<N;t++) if(b[t]<0){b[t]=Math.floor(k/3);if(b[t]>=r5)b[t]++;k++;}
-  const cnt=Array(9).fill(0);b.forEach(x=>cnt[x]++);
-  if(cnt.every((n,i)=>i===r5?n===5:n===3)) yield b;
- }
-}
-
-function matchRound29(r,byeRound,used){
- const N=29,D=4;
- const active=[...Array(N).keys()].filter(t=>byeRound[t]!==r);
- const need=active.length/2;
- const n=active.length,idx=new Map(active.map((t,i)=>[t,i]));
- const U=Array.from({length:n},()=>[]);
- for(const t of active){
-  for(let d=1;d<=D;d++){
-   const j=(t+d)%N;if(!idx.has(j)||used[t].has(j))continue;
-   const e={to:idx.get(j),h:t,a:j};
-   U[idx.get(t)].push(e);U[e.to].push({to:idx.get(t),h:t,a:j});
-  }
- }
- const taken=new Uint8Array(n),picks=[];
- function rec(){
-  if(picks.length===need)return true;
-  let v=-1,best=99;
-  for(let i=0;i<n;i++) if(!taken[i]){
-   let deg=0;for(const e of U[i]) if(!taken[e.to])deg++;
-   if(deg<best){best=deg;v=i;}
-  }
-  if(v<0)return true;
-  if(best===0)return false;
-  for(const e of U[v]){
-   if(taken[e.to])continue;
-   taken[v]=taken[e.to]=1;picks.push(e);
-   if(rec())return true;
-   picks.pop();taken[v]=taken[e.to]=0;
-  }
-  return false;
- }
- if(!rec())return null;
- return picks.map(e=>[e.h,e.a]);
+function oneFactorEven(n,r){
+ const pairs=[[n-1,r]];
+ for(let k=1;k<n/2;k++)pairs.push([(r+k)%(n-1),(r-k+n-1)%(n-1)]);
+ return pairs;
 }
 
 function europeIndexSchedule(){
- const N=29;
- for(const bye of byeAssignments29()){
-  const used=Array.from({length:N},()=>new Set());
-  const mds=[];let ok=true;
-  for(let r=0;r<9;r++){
-   const games=matchRound29(r,bye,used);
-   if(!games){ok=false;break;}
-   mds.push(games);
-   for(const [h,a] of games){used[h].add(a);used[a].add(h);}
-  }
-  if(ok)return mds;
+ const N=EUROPE_N,R=EUROPE_LP_ROUNDS;
+ const games=[],mds=[],homes=Array(N).fill(0);
+ for(let r=0;r<R;r++){
+  const md=oneFactorEven(N,r).map(([a,b])=>{
+   let h,aw;
+   if(((a+b+r)&1)===0){h=a;aw=b;}else{h=b;aw=a;}
+   homes[h]++;
+   const g=[h,aw];games.push(g);return g;
+  });
+  mds.push(md);
  }
- throw new Error('fase de liga 29: nenhum padrão de folgas fechou o calendário');
+ for(let iter=0;iter<2000;iter++){
+  const over=homes.findIndex(x=>x>4),under=homes.findIndex(x=>x<4);
+  if(over<0&&under<0)break;
+  if(over<0||under<0)throw new Error('fase de liga 30: mando de campo desequilibrado');
+  const prev=Array(N).fill(-1),q=[over];prev[over]=over;let found=-1;
+  while(q.length){
+   const u=q.shift();
+   for(const g of games){
+    if(g[0]!==u)continue;
+    const v=g[1];if(prev[v]>=0)continue;prev[v]=u;
+    if(homes[v]<4){found=v;q.length=0;break;}
+    q.push(v);
+   }
+  }
+  if(found<0)throw new Error('fase de liga 30: não deu para equilibrar mando de campo');
+  let v=found;
+  while(v!==over){
+   const u=prev[v],g=games.find(x=>x[0]===u&&x[1]===v);
+   if(!g)throw new Error('fase de liga 30: caminho de mando inválido');
+   g[0]=v;g[1]=u;homes[u]--;homes[v]++;v=u;
+  }
+ }
+ if(!homes.every(x=>x===4))throw new Error('fase de liga 30: mando de campo desequilibrado');
+ return mds;
 }
 
 function europeLeaguePhase(clubs){
- if(clubs.length!==EUROPE_N)throw new Error('europe League phase: 29 clubes');
+ if(clubs.length!==EUROPE_N)throw new Error('europe League phase: 30 clubes');
  return europeIndexSchedule().map(games=>games.map(([h,a])=>[clubs[h],clubs[a]]));
 }
 

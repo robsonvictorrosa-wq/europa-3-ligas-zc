@@ -24,12 +24,12 @@ for(const p of SUR.CFG.players){
   if(p.id){
     const row=db.prepare('SELECT id,club_id FROM players WHERE id=?').get(+p.id);
     assert.ok(row,p.name+' precisa existir na base');
-    // Antes ou depois do insert, não pode estar num dos 58 (se estiver, o módulo recusa).
-    if(LIB.has(+row.club_id))assert.fail(p.name+' está num dos 58 e não deveria entrar no leilão');
+    // Antes ou depois do insert, não pode estar num dos 60 (se estiver, o módulo recusa).
+    if(LIB.has(+row.club_id))assert.fail(p.name+' está num dos 60 e não deveria entrar no leilão');
   }else{
     const miss=db.prepare('SELECT id FROM players WHERE name=?').get(p.name);
     // Neymar e os outros criados não existiam na FC27 com esse nome, ou já foram inseridos.
-    if(miss&&LIB.has(+db.prepare('SELECT club_id FROM players WHERE id=?').get(miss.id).club_id))assert.fail(p.name+' criado está num dos 58');
+    if(miss&&LIB.has(+db.prepare('SELECT club_id FROM players WHERE id=?').get(miss.id).club_id))assert.fail(p.name+' criado está num dos 60');
   }
 }
 const out=SUR.insertSqlite(db);
@@ -101,7 +101,7 @@ assert.doesNotMatch(ui,/Todos os clubes podem dar lance/);
 assert.doesNotMatch(ui,/11:55 de 30\/10/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v14'/);
+assert.match(sw,/const V='e3-v15'/);
 
 const imp=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(imp,/require\('\.\/leilao-surpresa'\)\.insertSqlite\(db\)/);
@@ -111,4 +111,4 @@ assert.match(mkt,/c\.name==='Leilão surpresa'/);
 assert.match(mkt,/if\(SUR!=null&&b===SUR\)return false/);
 
 db.close();
-console.log('ok: leilão surpresa com 11 jogadores, elegíveis, mercado aberto e cache e3-v14');
+console.log('ok: leilão surpresa com 11 jogadores, elegíveis, mercado aberto e cache e3-v15');

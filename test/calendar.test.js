@@ -5,17 +5,17 @@ const AG=require('../agenda');
 
 const pl=[...Array(20)].map((_,i)=>100+i);
 const ll=[...Array(20)].map((_,i)=>200+i);
-const sa=[...Array(18)].map((_,i)=>300+i);
+const sa=[...Array(20)].map((_,i)=>300+i);
 const strength=new Map([...pl,...ll,...sa].map((id,i)=>[id,80-i]));
 const fx={
   leagues:C.nationalSchedules({pl,ll,sa},strength,1),
-  ucl:[...pl.slice(0,10),...ll.slice(0,10),...sa.slice(0,9)],
-  el:[...pl.slice(10),...ll.slice(10),...sa.slice(9)],
+  ucl:[...pl.slice(0,10),...ll.slice(0,10),...sa.slice(0,10)],
+  el:[...pl.slice(10),...ll.slice(10),...sa.slice(10)],
   cupSeeds:{pl,ll,sa}
 };
-assert.strictEqual(fx.ucl.length,29);
+assert.strictEqual(fx.ucl.length,30);
 assert.strictEqual(fx.leagues.pl.length,38);
-assert.strictEqual(fx.leagues.sa.length,34);
+assert.strictEqual(fx.leagues.sa.length,38);
 
 const ag=AG.build('2027-07-01');
 AG.apply(ag);
@@ -34,13 +34,16 @@ AG.apply(ag);
   const r19=liga.find(g=>g.round===19);
   assert.ok(r17.matchday<C.MID_MD,'R17 antes da janela do meio');
   assert.strictEqual(r19.matchday,C.MID_MD,'R19 da Premier no dia da janela');
-  assert.ok(C.PLAN.find(s=>s.kind==='europe_lp'&&s.round===9).matchday<C.MID_MD);
+  assert.ok(C.PLAN.find(s=>s.kind==='europe_lp'&&s.round===8).matchday<C.MID_MD);
 }
 
 {
   const {games}=Cal.buildClubCalendar({clubId:sa[0],fixtures:fx,slotAt:k=>AG.slotAt(k,ag),agenda:ag});
-  assert.strictEqual(games.filter(g=>g.comp_kind==='league').length,34);
-  assert.ok(!games.some(g=>g.comp_kind==='league'&&(g.round===18||g.round===19)&&g.matchday<=C.MID_MD));
+  assert.strictEqual(games.filter(g=>g.comp_kind==='league').length,38);
+  const r18=games.find(g=>g.comp_kind==='league'&&g.round===18);
+  const r19=games.find(g=>g.comp_kind==='league'&&g.round===19);
+  assert.ok(r18.matchday<C.MID_MD);
+  assert.strictEqual(r19.matchday,C.MID_MD);
 }
 
 {

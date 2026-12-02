@@ -80,7 +80,7 @@ function insertSqlite(db){
   club=club?club.id:db.prepare('INSERT INTO clubs(name,league_id,n_players,overall,squad_value,wage_bill,budget) VALUES(?,?,0,NULL,0,0,0)').run(CFG.club,lg).lastInsertRowid;
   const planned=describe(db);
   const blocked=planned.filter(p=>p.blocked_if_in_league);
-  if(blocked.length)console.warn('leilão surpresa: fora (já nos 58):',blocked.map(p=>p.name+' #'+p.id).join(', '));
+  if(blocked.length)console.warn('leilão surpresa: fora (já nos 60):',blocked.map(p=>p.name+' #'+p.id).join(', '));
   const rows=planned.filter(p=>!p.blocked_if_in_league);
   const ins=db.prepare(`INSERT INTO players(id,name,nationality,club_id,base_club_id,positions,primary_position,overall,potential,age,height_cm,weight_kg,preferred_foot,weak_foot,skill_moves,gender,market_value,wage,release_clause,contract_end,stats,is_legend)
     VALUES(@id,@name,@nationality,@club_id,@base_club_id,@positions,@primary_position,@overall,@potential,@age,@height_cm,@weight_kg,@preferred_foot,@weak_foot,@skill_moves,@gender,@market_value,@wage,NULL,@contract_end,'{}',0)`);

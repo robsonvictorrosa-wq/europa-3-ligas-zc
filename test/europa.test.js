@@ -53,14 +53,14 @@ const root=path.join(__dirname,'..');
   assert.ok(me.user.admin||me.user.nick==='Robshow','Robshow deve ser admin');
 
   const ov=await ok('GET','/api/rooms/LIGA/zc/overview');
-  assert.strictEqual(ov.fmt.n_clubs,58);
+  assert.strictEqual(ov.fmt.n_clubs,60);
   assert.strictEqual(ov.fmt.league_rounds.pl,38);
-  assert.strictEqual(ov.fmt.league_rounds.sa,34);
-  assert.strictEqual(ov.clubs.length,58);
+  assert.strictEqual(ov.fmt.league_rounds.sa,38);
+  assert.strictEqual(ov.clubs.length,60);
   assert.ok(ov.clubs.find(c=>c.name==='Inter'));
   assert.ok(!ov.clubs.find(c=>c.name==='Lombardia FC'));
-  assert.ok(!ov.clubs.find(c=>c.name==='US Lecce'));
-  assert.ok(!ov.clubs.find(c=>c.name==='AC Monza'));
+  assert.ok(ov.clubs.find(c=>c.name==='US Lecce'));
+  assert.ok(ov.clubs.find(c=>c.name==='AC Monza'));
   assert.ok(ov.clubs.find(c=>c.name==='Hull City'));
   assert.ok(ov.clubs.find(c=>c.name==='Frosinone Calcio'));
   assert.ok(ov.clubs.find(c=>c.name==='Málaga CF'));
@@ -118,7 +118,7 @@ const root=path.join(__dirname,'..');
 
   // calendário e início da temporada
   const prev=await ok('GET','/api/rooms/LIGA/zc/admin/season/preview?start=2027-07-01');
-  assert.strictEqual(prev.total_matchdays,66);
+  assert.strictEqual(prev.total_matchdays,65);
   await ok('POST','/api/rooms/LIGA/zc/admin/season/agenda',{start:'2027-07-01',auto:false});
   await ok('POST','/api/rooms/LIGA/season/start',{confirm:true});
   const season=await ok('GET','/api/rooms/LIGA/season');
@@ -128,7 +128,7 @@ const root=path.join(__dirname,'..');
   assert.ok(season.competitions.find(c=>c.kind==='ucl'&&c.name==='Champions League'));
 
   const fx=await ok('GET','/api/rooms/LIGA/zc/fixtures');
-  assert.strictEqual(fx.total,66);
+  assert.strictEqual(fx.total,65);
   assert.ok(fx.rounds[0].games.length>=27); // 10+10+9 jogos na 1ª rodada
 
   // simular jornada 1 (3 ligas)
@@ -144,14 +144,14 @@ const root=path.join(__dirname,'..');
   const a3=await ok('POST','/api/rooms/LIGA/advance');
   const ucl=season.competitions.find(c=>c.kind==='ucl');
   const ut=await ok('GET',`/api/rooms/LIGA/comp/${ucl.id}/table`);
-  assert.strictEqual(ut.rows.length,29,'Champions deve ter 29 times');
+  assert.strictEqual(ut.rows.length,30,'Champions deve ter 30 times');
   assert.ok(ut.rows.some(x=>x.name==='Inter'),'Inter na Champions');
   assert.ok(ut.rows.some(x=>x.name==='Aston Villa'),'Villa entra na Champions na 1ª temporada (média dos 16)');
   assert.ok(ut.rows.some(x=>x.name==='AFC Bournemouth'),'Bournemouth entra na Champions na 1ª temporada');
 
   const el=season.competitions.find(c=>c.kind==='el');
   const et=await ok('GET',`/api/rooms/LIGA/comp/${el.id}/table`);
-  assert.strictEqual(et.rows.length,29);
+  assert.strictEqual(et.rows.length,30);
   assert.ok(et.rows.some(x=>x.name==='Crystal Palace'));
 
   // avançar até a 1ª jornada de copa (md 25 no plano: depois de 16 ligas + 8 europe = 24, depois prelim 1)
@@ -166,7 +166,7 @@ const root=path.join(__dirname,'..');
   assert.ok(br.stages.find(s=>s.key==='prelim'),'FA Cup deve ter preliminar');
 
   // simular o resto da temporada (pode levar uns minutos)
-  console.log('simulando o restante das 66 jornadas…');
+  console.log('simulando o restante das 65 jornadas…');
   let st=await ok('GET','/api/rooms/LIGA/season');
   let guard=0;
   while(st.status==='season'&&guard<100){
@@ -175,7 +175,7 @@ const root=path.join(__dirname,'..');
     if(r.matchday%10===0||r.results?.some(x=>x.info))console.log('  jornada',r.matchday, (r.results||[]).filter(x=>x.info).map(x=>x.info).join(' | '));
     st=await ok('GET','/api/rooms/LIGA/season');
   }
-  assert.strictEqual(st.status,'finished','temporada deveria terminar após 66 jornadas');
+  assert.strictEqual(st.status,'finished','temporada deveria terminar após 65 jornadas');
   const cupsDone=st.competitions.filter(c=>c.kind==='cup');
   assert.ok(cupsDone.every(c=>c.champion),'todas as copas com campeão');
   assert.ok(st.competitions.find(c=>c.kind==='ucl').champion,'Champions com campeão');
@@ -185,7 +185,7 @@ const root=path.join(__dirname,'..');
   for(const lg of ['pl','ll','sa']){
     const c=st.competitions.find(x=>x.kind==='league'&&x.league_key===lg);
     tables[lg]=(await ok('GET',`/api/rooms/LIGA/comp/${c.id}/table`)).rows;
-    const n=lg==='sa'?18:20,j=lg==='sa'?34:38;
+    const n=20,j=38;
     assert.strictEqual(tables[lg].length,n);
     assert.ok(tables[lg].every(x=>x.j===j),lg+' deveria ter '+j+' jogos');
   }
@@ -203,8 +203,8 @@ const root=path.join(__dirname,'..');
   const el2=s2.competitions.find(c=>c.kind==='el');
   const ut2=await ok('GET',`/api/rooms/LIGA/comp/${ucl2.id}/table`);
   const et2=await ok('GET',`/api/rooms/LIGA/comp/${el2.id}/table`);
-  assert.strictEqual(ut2.rows.length,29,'s2 Champions 29 times');
-  assert.strictEqual(et2.rows.length,29,'s2 Europa League 29 times');
+  assert.strictEqual(ut2.rows.length,30,'s2 Champions 30 times');
+  assert.strictEqual(et2.rows.length,30,'s2 Europa League 30 times');
   const s2ids=new Set(ut2.rows.map(x=>x.club_id));
   const s2el=new Set(et2.rows.map(x=>x.club_id));
   assert.ok(s2ids.has(uclWinner),'campeão da Champions tem vaga na Champions seguinte');
@@ -213,8 +213,8 @@ const root=path.join(__dirname,'..');
   }
   for(const lg of ['pl','ll','sa']){
     const rows=tables[lg];
-    const slots=lg==='sa'?9:10;
-    const n=lg==='sa'?18:20;
+    const slots=10;
+    const n=20;
     const top=rows.filter(x=>x.pos<=slots).map(x=>x.club_id);
     const last=rows.find(x=>x.pos===slots).club_id;
     const prev=rows.find(x=>x.pos===slots-1).club_id;

@@ -1,11 +1,11 @@
-// Europa 3 Ligas ZC – 58 clubes (Premier League e La Liga com 20, Serie A com 18), copas nacionais e duas europeias.
+// Europa 3 Ligas ZC – 60 clubes (Premier League, La Liga e Serie A com 20 cada), copas nacionais e duas europeias.
 const CF=JSON.parse(require('fs').readFileSync(__dirname+'/config/europa.json','utf8'));
 const CFG={
  NAME:CF.name,
- LEAGUE_ROUNDS:{pl:38,ll:38,sa:34},
- TURNO1_END:{pl:19,ll:19,sa:17},
- UCL_SLOTS:{pl:10,ll:10,sa:9},
- EUROPE_N:29,
+ LEAGUE_ROUNDS:{pl:38,ll:38,sa:38},
+ TURNO1_END:{pl:19,ll:19,sa:19},
+ UCL_SLOTS:{pl:10,ll:10,sa:10},
+ EUROPE_N:30,
  EUROPE_LP:8,
  EUROPE_KO_FROM:8,
  KO_TWO_LEGS:true,
@@ -40,10 +40,10 @@ function penalties(r=Math.random){let a=0,b=0;for(let i=0;i<5;i++){if(r()<.75)a+
 function winners(prev,stage){return prev.filter(m=>m.stage===stage&&m.winner).map(m=>({club:m.winner,tie:m.tie}));}
 function decideTie(ms,last,r=Math.random){const a=last.home,b=last.away;let ga=0,gb=0;for(const m of ms){if(m.home===a){ga+=m.hg;gb+=m.ag}else{ga+=m.ag;gb+=m.hg}}
  if(ga!==gb)return {winner:ga>gb?a:b,agg:[ga,gb],pens:null};const p=penalties(r);return {winner:p[0]>p[1]?a:b,agg:[ga,gb],pens:p.join('-')};}
-// Qualificação europeia. season=1: os 10 (Premier e La Liga) ou 9 (Serie A) de maior média dos 16 melhores overs (desempate pelos 11).
-// Da 2ª em diante: top 10/10/9 da tabela, com vaga garantida na Champions para o campeão da Champions
+// Qualificação europeia. season=1: os 10 de maior média dos 16 melhores overs de cada liga (desempate pelos 11).
+// Da 2ª em diante: top 10 de cada liga na tabela, com vaga garantida na Champions para o campeão da Champions
 // e o campeão da copa nacional de cada país. Quem está fora do corte toma a vaga do último classificado
-// da liga dele (e do anterior, se forem dois), pulando quem já tiver vaga garantida. Sempre 29/29.
+// da liga dele (e do anterior, se forem dois), pulando quem já tiver vaga garantida. Sempre 30/30.
 function qualifyEurope(opts={}){
  const {season=1,tables=null,uni=null,champions=null}=opts;
  const ucl=[],el=[];
@@ -51,7 +51,7 @@ function qualifyEurope(opts={}){
  const uclChamp=champions?.ucl||null;
  for(const lg of LEAGUES){
   const slots=uclSlots(lg.key);
-  const need=lg.n||(lg.key==='sa'?18:20);
+  const need=lg.n||20;
   let ordered;
   if(season>1&&tables&&tables[lg.key]&&tables[lg.key].length>=need){
    ordered=tables[lg.key].slice().sort((a,b)=>a.pos-b.pos).map(x=>x.club_id);

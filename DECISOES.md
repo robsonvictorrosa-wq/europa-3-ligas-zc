@@ -4,17 +4,16 @@ Horários de Brasília. Etapa 1 publicada; o mata-mata europeu abaixo é o forma
 
 ## Formato esportivo (Robson, 23/11)
 
-- **3 ligas nacionais**: Premier League e La Liga com **20 clubes** e **38 rodadas**; Serie A com **18 clubes** e **34 rodadas** (Frosinone permanece; Monza e Lecce ficam fora). Sem rebaixamento. Depois da 17ª e da 34ª rodada da Serie A, há **um dia sem jogos do Italiano**, no qual a Premier e a La Liga jogam as rodadas extras (18–19 no 1º turno e 37–38 no returno), às 12:00 e 19:00, horário de Brasília.
-- **Copa nacional** de cada país (só os clubes da liga):
-  - Premier e La Liga (20 times): preliminar 13º×20º, 14º×19º, 15º×18º, 16º×17º; oitavas com o top 12 e os 4 vencedores.
-  - Serie A (18 times): preliminar 15º×18º e 16º×17º; oitavas com o top 14 e os 2 vencedores.
+- **3 ligas nacionais**: Premier League, La Liga e Serie A com **20 clubes** e **38 rodadas** cada (Monza e Lecce entram em 02/12/2026; Frosinone permanece). Sem rebaixamento. As três ligas jogam no mesmo ritmo.
+- **Copa nacional** de cada país (só os clubes da liga), agora as três no formato de 20:
+  - Preliminar 13º×20º, 14º×19º, 15º×18º, 16º×17º; oitavas com o top 12 e os 4 vencedores (inclusive a Coppa Italia).
   - Na 1ª temporada o “melhor/pior” segue a média dos 16 maiores overs após os reforços (desempate pelos 11). Da 2ª em diante, a tabela da liga anterior.
   - **Todas as fases em ida e volta**, inclusive a final. A ida é na casa do pior. Empate no agregado vai para os pênaltis (sem gol fora).
-- **Champions League e Europa League**, **29 times** cada (10 da Premier, 10 da La Liga e 9 da Serie A):
-  - Fase de liga: **8 jogos** por clube (4 em casa, 4 fora), sem repetir adversário, em **9 jornadas** (8 de 13 jogos e 1 de 12; cada time folga 1 vez). Total 116 jogos. Emparelhamento circulante determinístico C_29(1,2,3,4).
-  - **Os 8 primeiros vão direto às oitavas.** Os do **9º ao 24º jogam a repescagem** (ida e volta): 9º×24º, …, 16º×17º, ida na casa do pior. Os 5 últimos (**25º–29º**) são eliminados. Depois oitavas, quartas e semi em ida e volta e **final em jogo único**.
-  - **1ª temporada**: corte pela **média dos 16 maiores overs após os reforços** (desempate pela média dos 11).
-  - **Da 2ª temporada em diante**: top 10 da Premier e da La Liga e top 9 da Serie A na Champions, o restante na Europa League. O campeão da Champions e o da copa nacional de cada país têm vaga garantida. Se estiver fora do corte, toma a vaga do último classificado da liga dele (e do anterior, se forem dois), sem tirar quem já tiver vaga garantida. Sempre 29/29.
+- **Champions League e Europa League**, **30 times** cada (top 10 de cada liga):
+  - Fase de liga: **8 jogos** por clube (4 em casa, 4 fora), sem repetir adversário, em **8 jornadas** (15 jogos por jornada, sem folga). Total 120 jogos. Emparelhamento pela 1-fatoração do K_30 (fatores 0–7), com mando equilibrado.
+  - **Os 8 primeiros vão direto às oitavas.** Os do **9º ao 24º jogam a repescagem** (ida e volta): 9º×24º, …, 16º×17º, ida na casa do pior. Os 6 últimos (**25º–30º**) são eliminados. Depois oitavas, quartas e semi em ida e volta e **final em jogo único**.
+  - **1ª temporada**: corte pela **média dos 16 maiores overs após os reforços** (desempate pela média dos 11). Depois da devolução dos 12 jogadores de sorteio (02/12/2026), o Torino sobe para a Champions e o Rayo Vallecano cai para a Europa League (entra o Osasuna). Lista em `config/europa.json` (`season1_europe`).
+  - **Da 2ª temporada em diante**: top 10 de cada liga na Champions, o restante na Europa League. O campeão da Champions e o da copa nacional de cada país têm vaga garantida. Se estiver fora do corte, toma a vaga do último classificado da liga dele (e do anterior, se forem dois), sem tirar quem já tiver vaga garantida. Sempre 30/30.
 
 
 ## Verba inicial
@@ -22,7 +21,7 @@ Horários de Brasília. Etapa 1 publicada; o mata-mata europeu abaixo é o forma
 Aprovada em 29/11/2026, depois dos reforços do sorteio (substitui a escala linear pela média do elenco completo):
 
 - O **over do time** é a **média dos 16 jogadores de maior over** do elenco após as transferências iniciais. O desempate (ranking) é pela média dos 11 maiores.
-- Os 58 clubes entram em **faixas fixas** no ranking (1 = maior over):
+- Os 60 clubes entram em **faixas fixas** no ranking (1 = maior over):
   - 1º–5º: **€ 0**
   - 6º–9º: **€ 100 mi**
   - 10º–13º: **€ 200 mi**
@@ -33,42 +32,43 @@ Aprovada em 29/11/2026, depois dos reforços do sorteio (substitui a escala line
   - 36º–39º: **€ 700 mi**
   - 40º–43º: **€ 800 mi**
   - 44º–48º: **€ 900 mi**
-  - 49º–58º: **€ 1 bi**
-- Total dos 58 clubes: **€ 31.900 mi**.
-- Exemplos: Real Madrid, Barcelona, Arsenal, Manchester City e Liverpool com € 0; Atlético, Inter, Man Utd e Chelsea com € 100 mi; os 10 últimos (entre eles Racing, Coventry, Frosinone, Málaga e Venezia) com € 1 bi.
+  - 49º–60º: **€ 1 bi**
+- Total dos 60 clubes: **€ 33.900 mi**.
+- Exemplos: Real Madrid, Barcelona, Arsenal, Manchester City e Liverpool com € 0; Atlético, Inter, Man Utd e Chelsea com € 100 mi; os últimos da faixa 49–60 (entre eles Getafe, Coventry, Frosinone, Málaga, Venezia, Elche, Parma, Monza e Lecce) com € 1 bi no config. Na sala, times sem técnico ficam com verba 0.
 
 Lista completa (média dos 16, posição e verba) em `config/europa.json`.
 
-Premiação por posição **em cada liga nacional** (provisória, no molde do ZC 50): 1º € 100 mi, 2º 50, 3º 30, 4º–8º 20, 9º–10º 10, 11º–18º 0. Por jogo, em qualquer competição: vitória € 1 mi, empate € 0,3 mi. Títulos de copa e europeias ainda **sem prêmio extra** nesta etapa.
+Premiação por posição **em cada liga nacional** (provisória, no molde do ZC 50): 1º € 100 mi, 2º 50, 3º 30, 4º–8º 20, 9º–10º 10, 11º–20º 0. Por jogo, em qualquer competição: vitória € 1 mi, empate € 0,3 mi. Títulos de copa e europeias ainda **sem prêmio extra** nesta etapa.
 
 ## Clubes e base
 
-Os **58 clubes ativos** vêm da base FC27 de 15/10/2026. Em 29/11/2026 voltaram **Hull City**, **Coventry City**, **R. Racing Club** e **Málaga CF**. A Serie A segue com 18: o **Frosinone** permanece e saíram o **US Lecce** e o **AC Monza**. Os jogadores desses 2 clubes continuam no FC27 para o leilão. Na tela, **Inter**, **Milan** e **Atalanta** no lugar de Lombardia FC, Milano FC e Bergamo Calcio. Escudos oficiais dos 54 (e dos 6 que saíram) estão no site.
+Os **60 clubes ativos** vêm da base FC27 de 15/10/2026. Em 29/11/2026 voltaram **Hull City**, **Coventry City**, **R. Racing Club** e **Málaga CF**. Em 02/12/2026 entram o **US Lecce** e o **AC Monza**; o **Frosinone** permanece. Na tela, **Inter**, **Milan** e **Atalanta** no lugar de Lombardia FC, Milano FC e Bergamo Calcio. Escudos oficiais dos 60 estão no site.
 
-Qualificação da 1ª temporada: média dos 16 maiores overs após os reforços (desempate pelos 11). Em relação à média do elenco completo, o corte mudou: na Premier entram Aston Villa e Bournemouth (saem Crystal Palace e Everton); na La Liga entram Rayo Vallecano e D. Alavés (saem Osasuna e Sevilla); na Serie A entram Lazio e Udinese (saem Fiorentina e Torino). A lista está em `config/europa.json` (`season1_europe`).
+Qualificação da 1ª temporada: média dos 16 maiores overs após os reforços (desempate pelos 11). Depois da devolução dos 12 (02/12/2026) o corte da La Liga passa a incluir Osasuna (sai o Rayo Vallecano) e o da Serie A inclui o Torino (Fiorentina segue na Europa League). A lista está em `config/europa.json` (`season1_europe`).
 
-As transferências iniciais (sorteio + substituto do Barcola + 3 reforços para Hull e 3 para Coventry, com os ajustes de 29/11/2026) estão em `config/europa.json` (`initial_transfers`). Karim Benzema não existe no FC27; no lugar dele o Valencia recebeu Mason Greenwood (83, MD, Fenerbahçe), além do Leroy Sané. No Ipswich, Sadio Mané e Yassine Bounou voltaram aos clubes de origem (Al Nassr e Al Hilal) e entraram Aleksandar Pavlović (83, VOL, Bayern) e Giorgian De Arrascaeta (83, MEI, sem clube). Não havia no FC27 nenhum PE de overall 85 fora dos 58 e da lista do sorteio: o Málaga recebeu Leandro Trossard (PE, 82, Beşiktaş). Também não restou nenhum jogador 85+ fora das 3 ligas e do sorteio para Hull e Coventry; entraram os 6 de maior over disponíveis, com posições variadas.
+As transferências iniciais (sorteio + substituto do Barcola + 3 reforços para Hull e 3 para Coventry, com os ajustes de 29/11/2026) estão em `config/europa.json` (`initial_transfers`). Karim Benzema não existe no FC27; no lugar dele o Valencia recebeu Mason Greenwood (83, MD, Fenerbahçe), além do Leroy Sané. No Ipswich, Sadio Mané e Yassine Bounou voltaram aos clubes de origem (Al Nassr e Al Hilal) e entraram Aleksandar Pavlović (83, VOL, Bayern) e Giorgian De Arrascaeta (83, MEI, sem clube). Não havia no FC27 nenhum PE de overall 85 fora dos clubes da liga e da lista do sorteio: o Málaga recebeu Leandro Trossard (PE, 82, Beşiktaş). Também não restou nenhum jogador 85+ fora das 3 ligas e do sorteio para Hull e Coventry; entraram os 6 de maior over disponíveis, com posições variadas.
 
 
 Não há acesso/rebaixamento com as segundas divisões nesta etapa.
 
-## Calendário (66 jornadas, 2 por dia)
+## Calendário (65 jornadas, 2 por dia)
 
 Sem data de início fixa: o admin escolhe o dia 0 no painel (`Começar nova temporada`, `Resetar` ou `Definir calendário`). O padrão gerado:
 
 - Dia 0: leilão de pré-temporada 12:00–20:00; mercado 21:40 até o dia 4 às 23:59.
 - Jornada 1 no dia 5, às 12:00. Duas jornadas por dia (12:00 e 19:00).
-- Sequência: 8 blocos de (liga, liga, europeia) até a 16ª das 3 ligas e as 8 primeiras jornadas europeias; preliminar das copas em volta da 17ª (aí a Serie A completa o 1º turno); 9ª jornada europeia; **um dia só com Premier e La Liga (rodadas 18 e 19)**; **janela do meio depois da jornada 30**.
-- Depois da janela: mata-mata europeu e das copas intercalado com as ligas (Premier/La Liga 20–36 e Serie A 18–34). Quando a Serie A chega à 34ª, **um dia só com Premier e La Liga (rodadas 37 e 38)**. Em seguida a final europeia (jogo único) e a final das copas (ida e volta).
+- Sequência: 8 blocos de (liga, liga, europeia) até a 16ª das 3 ligas e as 8 jornadas da fase de liga europeia; preliminar das copas em volta da 17ª; rodadas 18 e 19 das três ligas; **janela do meio depois da jornada 29**.
+- Depois da janela: mata-mata europeu e das copas intercalado com as ligas (rodadas 20–38 das três). Em seguida a final europeia (jogo único) e a final das copas (ida e volta).
+- Na temporada 1 a jornada 1 permanece em **05/12/2026 às 12:00** (Brasília). A janela do meio e a última jornada (09/01/2027) caem nas mesmas datas de antes, porque saiu 1 jornada antes do meio e o meio passou da 30ª para a 29ª.
 - **Janela do fim** no dia seguinte à última jornada (leilão 12:00–21:00, mercado até o outro dia 21:00).
 
 Agenda automática começa **pausada**.
 
-Os três leilões (pré, meio, fim) não têm lista fixa: o admin monta os lotes na busca FC27. Sem lotes, o leilão é pulado e o mercado abre. Continua valendo: lances visíveis, no máximo 1 por clube, os 5 maiores overs (entre os 58) não dão lance no de pré.
+Os três leilões (pré, meio, fim) não têm lista fixa: o admin monta os lotes na busca FC27. Sem lotes, o leilão é pulado e o mercado abre. Continua valendo: lances visíveis, no máximo 1 por clube, os 5 maiores overs (entre os 60) não dão lance no de pré.
 
 ## Transferências e contas
 
-Transferências entre qualquer uma das 3 ligas (os 58 clubes ativos estão no mesmo mercado). Proposta no mercado limitada a **4× o valor de mercado** do jogador (o leilão não tem teto). Jogadores de fora das 3 ligas só entram se o admin os colocar no leilão. Contas: apelido + PIN. Admins padrão: Robshow e Duque (`admins.js`), mais `ADMIN_APELIDOS`. Clubes são atribuídos na Central da liga.
+Transferências entre qualquer uma das 3 ligas (os 60 clubes ativos estão no mesmo mercado; times sem técnico não negociam). Proposta no mercado limitada a **4× o valor de mercado** do jogador (o leilão não tem teto). Jogadores de fora das 3 ligas só entram se o admin os colocar no leilão. Contas: apelido + PIN. Admins padrão: Robshow e Duque (`admins.js`), mais `ADMIN_APELIDOS`. Clubes são atribuídos na Central da liga.
 
 ## O que ficou de fora / pendências
 
@@ -78,3 +78,17 @@ Transferências entre qualquer uma das 3 ligas (os 58 clubes ativos estão no me
 - Listas fixas de leilão da 1ª temporada: não há; o admin escolhe na busca.
 
 - **30/11/2026:** 33 lendas (idade 33, sem evolução) no leilão de pré-temporada, das 12:00 às 19:30, mercado às 20:00 (horário de Brasília). Cada clube leva no máximo 1; lance não pode ser retirado; timer de 60 s ativo; sem teto de lance.
+
+- Se alguém assumir um time que está hoje sem técnico, devolver a verba da faixa (ou não) fica como **decisão em aberto**.
+
+## 02/12/2026: 60 clubes, times sem técnico e 30+30
+
+Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leilão surpresa.
+
+- **Monza** e **Lecce** entram na Serie A (20 clubes, total 60). Coppa Italia no formato de 20, ida e volta. Premiação da liga até o 20º.
+- **Times sem técnico**: verba 0, sem IA negociando, sem lances e sem propostas (enviadas ou recebidas), fora da meta de 6 contratações e da punição, simulação normal (sem WO). A proposta pendente de € 1 bi do Coventry pelo Mbappé (e qualquer outra desses times) é cancelada. O mercado dos demais permanece aberto.
+- **12 jogadores de sorteio** ainda nesses times voltam aos clubes de origem, no `config/import.js` (`initial_transfers`) e no estado da sala, sempre no clube masculino de origem:
+  - Brandt (Rayo) → Ajax; Openda (Fulham) → OL; Reijnders (Hull) → Al Qadsiah; Iñigo Martínez (Hull) → Al Nassr; Watkins (Hull) → Al Hilal; Kane (Elche) → Bayern; Hakimi (Elche) → PSG; Diogo Costa (Elche) → Porto; Sommer (Coventry) → Club Brugge; Kvaratskhelia (Parma) → PSG; Upamecano (Parma) → Bayern; Laimer (Parma) → Bayern.
+  - Kanté (Getafe) e Bowen (Udinese) **ficam onde estão** (foram vendidos pelo Coventry ainda com o Pedro de técnico, em 30/11/2026).
+- A verba da faixa no config foi recalculada com os 60 e com a devolução dos 12. Na sala, só os times sem técnico (incluindo Monza e Lecce) têm o saldo zerado; os times com técnico **mantêm o saldo já movimentado** do mercado.
+- O calendário completo (38 rodadas das 3 ligas, fase de liga da Champions e da Europa League com 8 jogos, e a preliminar das 3 copas em ida e volta) é gerado na sala sem fechar o mercado e sem antecipar jogos. A rodada 1 permanece em 05/12/2026 às 12:00 (Brasília).

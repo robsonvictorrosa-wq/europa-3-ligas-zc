@@ -1,5 +1,5 @@
 // Gera config/europa.json a partir do fc27.json.gz (somente leitura da base).
-// 58 clubes: Premier e La Liga com 20, Serie A com 18 (Frosinone fica; Monza e Lecce fora).
+// 60 clubes: Premier League, La Liga e Serie A com 20 cada (Monza e Lecce voltam em 02/12/2026).
 // Aplica as transferências iniciais do sorteio e calcula verba pela média do elenco completo.
 const fs=require('fs'),zlib=require('zlib'),path=require('path');
 const ROOT=path.join(__dirname,'..');
@@ -17,12 +17,12 @@ const ABR={
  'Lombardia FC':'INT','AS Roma':'ROM','SSC Napoli':'NAP','Milano FC':'MIL','Juventus FC':'JUV','Bergamo Calcio':'ATA',
  'Como 1907':'COM','SS Lazio':'LAZ','ACF Fiorentina':'FIO','Bologna FC':'BOL','Torino FC':'TOR','Sassuolo':'SAS',
  'Udinese Calcio':'UDI','Genoa CFC':'GEN','Venezia FC':'VEN','Parma Calcio':'PAR','Cagliari Calcio':'CAG',
- 'Frosinone Calcio':'FRO'
+ 'Frosinone Calcio':'FRO','AC Monza':'MON','US Lecce':'LEC'
 };
 const LEAGUES=[
  {key:'pl',name:'Premier League',country:'Inglaterra',fc27:'Premier League',cup:'FA Cup',n:20,ucl:10},
  {key:'ll',name:'La Liga',country:'Espanha',fc27:'LALIGA EA SPORTS',cup:'Copa del Rey',n:20,ucl:10},
- {key:'sa',name:'Serie A',country:'Itália',fc27:'Serie A Enilive',cup:'Coppa Italia',n:18,ucl:9}
+ {key:'sa',name:'Serie A',country:'Itália',fc27:'Serie A Enilive',cup:'Coppa Italia',n:20,ucl:10}
 ];
 const KEEP_IN=new Set(['Frosinone Calcio']);
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;}
@@ -41,18 +41,12 @@ const TRANSFERS=[
  {player_id:231443,name:'Ousmane Dembélé',overall:90,pos:'ATA',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Málaga CF'},
  {player_id:241084,name:'Luis Díaz',overall:88,pos:'ME',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Málaga CF'},
  {player_id:207421,name:'Leandro Trossard',overall:82,pos:'PE',from:'Beşiktaş JK',from_league:'Trendyol Süper Lig',to_db:'Málaga CF',replaces:'Bradley Barcola'},
- // Elche
- {player_id:202126,name:'Harry Kane',overall:90,pos:'ATA',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Elche CF'},
- {player_id:235212,name:'Achraf Hakimi',overall:88,pos:'LD',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Elche CF'},
- {player_id:234577,name:'Diogo Costa',overall:86,pos:'GOL',from:'FC Porto',from_league:'Liga Portugal',to_db:'Elche CF'},
+ // Elche: Kane, Hakimi e Diogo Costa devolvidos em 02/12/2026 (time sem técnico).
  // Racing
  {player_id:247827,name:'Michael Olise',overall:90,pos:'MD',from:'FC Bayern München',from_league:'Bundesliga',to_db:'R. Racing Club'},
  {player_id:272834,name:'João Neves',overall:88,pos:'MC',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'R. Racing Club'},
  {player_id:215441,name:'Serhou Guirassy',overall:85,pos:'ATA',from:'Borussia Dortmund',from_league:'Bundesliga',to_db:'R. Racing Club'},
- // Parma
- {player_id:247635,name:'Khvicha Kvaratskhelia',overall:89,pos:'PE',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Parma Calcio'},
- {player_id:229558,name:'Dayot Upamecano',overall:87,pos:'ZAG',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Parma Calcio'},
- {player_id:225375,name:'Konrad Laimer',overall:85,pos:'LD',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Parma Calcio'},
+ // Parma: Kvaratskhelia, Upamecano e Laimer devolvidos em 02/12/2026 (time sem técnico).
  // Udinese
  {player_id:252145,name:'Nuno Mendes',overall:89,pos:'LE',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Udinese Calcio'},
  {player_id:207865,name:'Marquinhos',overall:87,pos:'ZAG',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Udinese Calcio'},
@@ -101,21 +95,16 @@ const TRANSFERS=[
  {player_id:222492,name:'Leroy Sané',overall:80,pos:'MD',from:'Galatasaray SK',from_league:'Trendyol Süper Lig',to_db:'Valencia CF'},
  {player_id:246147,name:'Mason Greenwood',overall:83,pos:'MD',from:'Fenerbahçe SK',from_league:'Trendyol Süper Lig',to_db:'Valencia CF',replaces:'Karim Benzema'},
  // Bologna, Fiorentina, Fulham, Leeds, Celta, Osasuna, Rayo, Lazio, Bournemouth
+// Openda (Fulham) e Brandt (Rayo) devolvidos em 02/12/2026 (times sem técnico).
  {player_id:167495,name:'Manuel Neuer',overall:81,pos:'GOL',from:'FC Bayern München',from_league:'Bundesliga',to_db:'Bologna FC'},
  {player_id:234236,name:'Patrik Schick',overall:83,pos:'ATA',from:'Leverkusen',from_league:'Bundesliga',to_db:'ACF Fiorentina'},
- {player_id:243580,name:'Loïs Openda',overall:80,pos:'ATA',from:'OL',from_league:"Ligue 1 McDonald's",to_db:'Fulham'},
  {player_id:270673,name:'Warren Zaïre-Emery',overall:83,pos:'MC',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Leeds United'},
  {player_id:240225,name:'Matvey Safonov',overall:83,pos:'GOL',from:'PSG',from_league:"Ligue 1 McDonald's",to_db:'Celta'},
  {player_id:250959,name:'Angelo Stiller',overall:83,pos:'VOL',from:'VfB Stuttgart',from_league:'Bundesliga',to_db:'CA Osasuna'},
- {player_id:212194,name:'Julian Brandt',overall:82,pos:'MEI',from:'Ajax',from_league:'Eredivisie',to_db:'Rayo Vallecano'},
  {player_id:234396,name:'Alphonso Davies',overall:82,pos:'LE',from:'FC Bayern München',from_league:'Bundesliga',to_db:'SS Lazio'},
  {player_id:241721,name:'Rafael Leão',overall:83,pos:'PE',from:'Galatasaray SK',from_league:'Trendyol Süper Lig',to_db:'AFC Bournemouth'},
- // Hull (3)
- {player_id:240638,name:'Tijjani Reijnders',overall:84,pos:'MC',from:'Al Qadsiah',from_league:'ROSHN Saudi League',to_db:'Hull City',group:'hull_coventry'},
- {player_id:204525,name:'Iñigo Martínez',overall:83,pos:'ZAG',from:'Al Nassr',from_league:'ROSHN Saudi League',to_db:'Hull City',group:'hull_coventry'},
- {player_id:221697,name:'Ollie Watkins',overall:83,pos:'ATA',from:'Al Hilal',from_league:'ROSHN Saudi League',to_db:'Hull City',group:'hull_coventry'},
- // Coventry (3)
- {player_id:177683,name:'Yann Sommer',overall:84,pos:'GOL',from:'Club Brugge',from_league:'1A Pro League',to_db:'Coventry City',group:'hull_coventry'},
+ // Hull: Reijnders, Iñigo Martínez e Watkins devolvidos em 02/12/2026 (time sem técnico).
+ // Coventry: Sommer devolvido ao Club Brugge em 02/12/2026; Kanté e Bowen já vendidos no mercado ficam onde estão.
  {player_id:215914,name:"N'Golo Kanté",overall:83,pos:'VOL',from:'Fenerbahçe SK',from_league:'Trendyol Süper Lig',to_db:'Coventry City',group:'hull_coventry'},
  {player_id:224371,name:'Jarrod Bowen',overall:83,pos:'MD',from:'West Ham',from_league:'EFL Championship',to_db:'Coventry City',group:'hull_coventry'}
 ];
@@ -179,7 +168,7 @@ for(const lg of LEAGUES){
 
 const active=new Set(kept.map(c=>c.db));
 for(const t of TRANSFERS){
-  if(!active.has(t.to_db)) throw new Error('Destino fora dos 58: '+t.to_db+' '+t.name);
+  if(!active.has(t.to_db)) throw new Error('Destino fora dos 60: '+t.to_db+' '+t.name);
 }
 
 // Aplica transferências na memória (sai do clube de origem se ele estiver nos 58; entra no destino)
@@ -213,14 +202,14 @@ for(const c of after){
 }
 
 after.sort((a,b)=>b.ovr16_raw-a.ovr16_raw||b.ovr11_raw-a.ovr11_raw||a.name.localeCompare(b.name,'pt'));
-const BANDS=[[1,5,0],[6,9,100e6],[10,13,200e6],[14,17,300e6],[18,21,400e6],[22,31,500e6],[32,35,600e6],[36,39,700e6],[40,43,800e6],[44,48,900e6],[49,58,1000e6]];
+const BANDS=[[1,5,0],[6,9,100e6],[10,13,200e6],[14,17,300e6],[18,21,400e6],[22,31,500e6],[32,35,600e6],[36,39,700e6],[40,43,800e6],[44,48,900e6],[49,60,1000e6]];
 function budgetOfRank(rank){
   const b=BANDS.find(([a,z])=>rank>=a&&rank<=z);
   if(!b) throw new Error('rank sem faixa: '+rank);
   return b[2];
 }
 const expected=BANDS.reduce((s,[a,z])=>s+(z-a+1),0);
-if(expected!==58) throw new Error('faixas deveriam somar 58, somam '+expected);
+if(expected!==60) throw new Error('faixas deveriam somar 60, somam '+expected);
 
 after.forEach((c,i)=>{
   c.rank=i+1;
@@ -241,26 +230,33 @@ for(const lg of LEAGUES){
   europe.el.push(...byOvr.slice(lg.ucl).map(c=>c.name));
 }
 
+
+const PLAYER_OVERRIDES=[
+  {player_id:167495,name:'Manuel Neuer',overall:84},
+  {player_id:83494,name:'Rayan',add_positions:['PE']}
+];
 const out={
-  _doc:'Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026). Nomes de exibição: Inter, Milan e Atalanta. 58 clubes: Premier League e La Liga com 20, Serie A com 18 (Frosinone fica; Monza e Lecce fora). Over do clube: média dos 16 maiores overs após os reforços (desempate pelos 11). Verba por faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–58 €1 bi.',
+  _doc:'Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026; 12 devolvidos aos clubes de origem em 02/12/2026, dos times sem técnico). Nomes de exibição: Inter, Milan e Atalanta. 60 clubes: Premier League, La Liga e Serie A com 20 cada (Monza e Lecce entram em 02/12/2026). Over do clube: média dos 16 maiores overs após os reforços (desempate pelos 11). Verba por faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–60 €1 bi. Times sem técnico ficam com verba 0 na sala (se alguém assumir depois, a verba voltar ou não fica como decisão em aberto).',
   name:'Europa 3 Ligas ZC',
   default_budget:20e6,
   default_wage_budget:400000,
   placeholder_ovr:68,
   meta_onze:6,
   auction:{min_bid_pct:0.5},
-  mid_matchday:30,
+  mid_matchday:29,
   display_names:DISPLAY,
   leagues:LEAGUES,
   prizes:[
     {from:1,to:1,amount:100e6},{from:2,to:2,amount:50e6},{from:3,to:3,amount:30e6},
     {from:4,to:8,amount:20e6},{from:9,to:10,amount:10e6},{from:11,to:20,amount:0}
   ],
-  _doc_prizes:'Premiação por posição em cada liga nacional (provisória, no molde do ZC 50; na Serie A o 19º e o 20º não existem). Copas e europeias ainda sem prêmio de título nesta etapa.',
-  _doc_budget:'Verba inicial (Robson 29/11/2026): over = média dos 16 maiores overs do elenco após as transferências iniciais (desempate: média dos 11). Os 58 clubes entram em faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–58 €1 bi.',
+  _doc_prizes:'Premiação por posição em cada liga nacional (provisória, no molde do ZC 50), até o 20º nas três ligas. Copas e europeias ainda sem prêmio de título nesta etapa.',
+  _doc_budget:'Verba inicial (Robson 29/11/2026, faixa 49–60 atualizada em 02/12/2026): over = média dos 16 maiores overs do elenco após as transferências iniciais (desempate: média dos 11). Os 60 clubes entram em faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–60 €1 bi. Na sala, times sem técnico ficam com verba 0. Se alguém assumir um desses times depois, devolver a verba da faixa fica como decisão em aberto.',
   season1_europe:europe,
   removed_clubs:removed,
   initial_transfers:TRANSFERS,
+  _doc_player_overrides:'Ajustes pontuais aplicados no import (player-overrides.js): Neuer do Bologna com over 84 (02/12/2026) e Rayan do Chelsea também de PE.',
+  player_overrides:PLAYER_OVERRIDES,
   clubs:after
 };
 fs.writeFileSync(path.join(ROOT,'config/europa.json'), JSON.stringify(out,null,2));

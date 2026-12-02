@@ -1,5 +1,5 @@
 {
-  "_doc": "Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026). Nomes de exibição: Inter, Milan e Atalanta. 58 clubes: Premier League e La Liga com 20, Serie A com 18 (Frosinone fica; Monza e Lecce fora). Over do clube: média dos 16 maiores overs após os reforços (desempate pelos 11). Verba por faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–58 €1 bi.",
+  "_doc": "Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026; 12 devolvidos aos clubes de origem em 02/12/2026, dos times sem técnico). Nomes de exibição: Inter, Milan e Atalanta. 60 clubes: Premier League, La Liga e Serie A com 20 cada (Monza e Lecce entram em 02/12/2026). Over do clube: média dos 16 maiores overs após os reforços (desempate pelos 11). Verba por faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–60 €1 bi. Times sem técnico ficam com verba 0 na sala (se alguém assumir depois, a verba voltar ou não fica como decisão em aberto).",
   "name": "Europa 3 Ligas ZC",
   "default_budget": 20000000,
   "default_wage_budget": 400000,
@@ -8,7 +8,7 @@
   "auction": {
     "min_bid_pct": 0.5
   },
-  "mid_matchday": 30,
+  "mid_matchday": 29,
   "display_names": {
     "Lombardia FC": "Inter",
     "Milano FC": "Milan",
@@ -39,8 +39,8 @@
       "country": "Itália",
       "fc27": "Serie A Enilive",
       "cup": "Coppa Italia",
-      "n": 18,
-      "ucl": 9
+      "n": 20,
+      "ucl": 10
     }
   ],
   "prizes": [
@@ -75,8 +75,8 @@
       "amount": 0
     }
   ],
-  "_doc_prizes": "Premiação por posição em cada liga nacional (provisória, no molde do ZC 50; na Serie A o 19º e o 20º não existem). Copas e europeias ainda sem prêmio de título nesta etapa.",
-  "_doc_budget": "Verba inicial (Robson 29/11/2026): over = média dos 16 maiores overs do elenco após as transferências iniciais (desempate: média dos 11). Os 58 clubes entram em faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–58 €1 bi.",
+  "_doc_prizes": "Premiação por posição em cada liga nacional (provisória, no molde do ZC 50), até o 20º nas três ligas. Copas e europeias ainda sem prêmio de título nesta etapa.",
+  "_doc_budget": "Verba inicial (Robson 29/11/2026, faixa 49–60 atualizada em 02/12/2026): over = média dos 16 maiores overs do elenco após as transferências iniciais (desempate: média dos 11). Os 60 clubes entram em faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–60 €1 bi. Na sala, times sem técnico ficam com verba 0. Se alguém assumir um desses times depois, devolver a verba da faixa fica como decisão em aberto.",
   "season1_europe": {
     "ucl": [
       "Arsenal",
@@ -96,9 +96,9 @@
       "Villarreal CF",
       "Real Betis",
       "Real Sociedad",
-      "Rayo Vallecano",
       "Celta",
       "D. Alavés",
+      "CA Osasuna",
       "Inter",
       "SSC Napoli",
       "AS Roma",
@@ -107,7 +107,8 @@
       "Atalanta",
       "Como 1907",
       "SS Lazio",
-      "Udinese Calcio"
+      "Udinese Calcio",
+      "Torino FC"
     ],
     "el": [
       "Crystal Palace",
@@ -118,45 +119,31 @@
       "Leeds United",
       "Fulham",
       "Ipswich Town",
-      "Hull City",
       "Coventry City",
-      "CA Osasuna",
+      "Hull City",
+      "Rayo Vallecano",
       "Valencia CF",
       "Sevilla FC",
       "RCD Espanyol",
       "Levante UD",
       "RC Deportivo",
       "R. Racing Club",
-      "Elche CF",
       "Getafe CF",
       "Málaga CF",
-      "Torino FC",
+      "Elche CF",
       "ACF Fiorentina",
       "Genoa CFC",
       "Bologna FC",
-      "Parma Calcio",
       "Cagliari Calcio",
       "Sassuolo",
       "Frosinone Calcio",
-      "Venezia FC"
+      "Venezia FC",
+      "Parma Calcio",
+      "AC Monza",
+      "US Lecce"
     ]
   },
-  "removed_clubs": [
-    {
-      "db": "US Lecce",
-      "name": "US Lecce",
-      "league": "sa",
-      "ovr18": 71.83,
-      "ovr11": 73.45
-    },
-    {
-      "db": "AC Monza",
-      "name": "AC Monza",
-      "league": "sa",
-      "ovr18": 72.56,
-      "ovr11": 74.09
-    }
-  ],
+  "removed_clubs": [],
   "initial_transfers": [
     {
       "player_id": 255253,
@@ -214,33 +201,6 @@
       "replaces": "Bradley Barcola"
     },
     {
-      "player_id": 202126,
-      "name": "Harry Kane",
-      "overall": 90,
-      "pos": "ATA",
-      "from": "FC Bayern München",
-      "from_league": "Bundesliga",
-      "to_db": "Elche CF"
-    },
-    {
-      "player_id": 235212,
-      "name": "Achraf Hakimi",
-      "overall": 88,
-      "pos": "LD",
-      "from": "PSG",
-      "from_league": "Ligue 1 McDonald's",
-      "to_db": "Elche CF"
-    },
-    {
-      "player_id": 234577,
-      "name": "Diogo Costa",
-      "overall": 86,
-      "pos": "GOL",
-      "from": "FC Porto",
-      "from_league": "Liga Portugal",
-      "to_db": "Elche CF"
-    },
-    {
       "player_id": 247827,
       "name": "Michael Olise",
       "overall": 90,
@@ -266,33 +226,6 @@
       "from": "Borussia Dortmund",
       "from_league": "Bundesliga",
       "to_db": "R. Racing Club"
-    },
-    {
-      "player_id": 247635,
-      "name": "Khvicha Kvaratskhelia",
-      "overall": 89,
-      "pos": "PE",
-      "from": "PSG",
-      "from_league": "Ligue 1 McDonald's",
-      "to_db": "Parma Calcio"
-    },
-    {
-      "player_id": 229558,
-      "name": "Dayot Upamecano",
-      "overall": 87,
-      "pos": "ZAG",
-      "from": "FC Bayern München",
-      "from_league": "Bundesliga",
-      "to_db": "Parma Calcio"
-    },
-    {
-      "player_id": 225375,
-      "name": "Konrad Laimer",
-      "overall": 85,
-      "pos": "LD",
-      "from": "FC Bayern München",
-      "from_league": "Bundesliga",
-      "to_db": "Parma Calcio"
     },
     {
       "player_id": 252145,
@@ -611,15 +544,6 @@
       "to_db": "ACF Fiorentina"
     },
     {
-      "player_id": 243580,
-      "name": "Loïs Openda",
-      "overall": 80,
-      "pos": "ATA",
-      "from": "OL",
-      "from_league": "Ligue 1 McDonald's",
-      "to_db": "Fulham"
-    },
-    {
       "player_id": 270673,
       "name": "Warren Zaïre-Emery",
       "overall": 83,
@@ -647,15 +571,6 @@
       "to_db": "CA Osasuna"
     },
     {
-      "player_id": 212194,
-      "name": "Julian Brandt",
-      "overall": 82,
-      "pos": "MEI",
-      "from": "Ajax",
-      "from_league": "Eredivisie",
-      "to_db": "Rayo Vallecano"
-    },
-    {
       "player_id": 234396,
       "name": "Alphonso Davies",
       "overall": 82,
@@ -672,46 +587,6 @@
       "from": "Galatasaray SK",
       "from_league": "Trendyol Süper Lig",
       "to_db": "AFC Bournemouth"
-    },
-    {
-      "player_id": 240638,
-      "name": "Tijjani Reijnders",
-      "overall": 84,
-      "pos": "MC",
-      "from": "Al Qadsiah",
-      "from_league": "ROSHN Saudi League",
-      "to_db": "Hull City",
-      "group": "hull_coventry"
-    },
-    {
-      "player_id": 204525,
-      "name": "Iñigo Martínez",
-      "overall": 83,
-      "pos": "ZAG",
-      "from": "Al Nassr",
-      "from_league": "ROSHN Saudi League",
-      "to_db": "Hull City",
-      "group": "hull_coventry"
-    },
-    {
-      "player_id": 221697,
-      "name": "Ollie Watkins",
-      "overall": 83,
-      "pos": "ATA",
-      "from": "Al Hilal",
-      "from_league": "ROSHN Saudi League",
-      "to_db": "Hull City",
-      "group": "hull_coventry"
-    },
-    {
-      "player_id": 177683,
-      "name": "Yann Sommer",
-      "overall": 84,
-      "pos": "GOL",
-      "from": "Club Brugge",
-      "from_league": "1A Pro League",
-      "to_db": "Coventry City",
-      "group": "hull_coventry"
     },
     {
       "player_id": 215914,
@@ -734,7 +609,7 @@
       "group": "hull_coventry"
     }
   ],
-  "_doc_player_overrides": "Ajustes determinísticos aplicados no import (overall, posições, atributos). Sobrevivem à regeneração do game.db.",
+  "_doc_player_overrides": "Ajustes pontuais aplicados no import (player-overrides.js): Neuer do Bologna com over 84 (02/12/2026) e Rayan do Chelsea também de PE.",
   "player_overrides": [
     {
       "player_id": 167495,
@@ -744,7 +619,9 @@
     {
       "player_id": 83494,
       "name": "Rayan",
-      "add_positions": ["PE"]
+      "add_positions": [
+        "PE"
+      ]
     }
   ],
   "clubs": [
@@ -1229,22 +1106,6 @@
       "budget": 500000000
     },
     {
-      "db": "Rayo Vallecano",
-      "name": "Rayo Vallecano",
-      "abbr": "RAY",
-      "league": "ll",
-      "country": "Espanha",
-      "squad": "db",
-      "n_players": 32,
-      "rank": 31,
-      "ovr11": 79.18,
-      "ovr16": 77.88,
-      "ovr18": 77.44,
-      "ovr_all": 73.06,
-      "ovr_all_before": 72.77,
-      "budget": 500000000
-    },
-    {
       "db": "Celta",
       "name": "Celta",
       "abbr": "CEL",
@@ -1252,29 +1113,13 @@
       "country": "Espanha",
       "squad": "db",
       "n_players": 27,
-      "rank": 32,
+      "rank": 31,
       "ovr11": 78.82,
       "ovr16": 77.88,
       "ovr18": 77.56,
       "ovr_all": 75.78,
       "ovr_all_before": 75.5,
-      "budget": 600000000
-    },
-    {
-      "db": "Fulham",
-      "name": "Fulham",
-      "abbr": "FUL",
-      "league": "pl",
-      "country": "Inglaterra",
-      "squad": "db",
-      "n_players": 27,
-      "rank": 33,
-      "ovr11": 78.55,
-      "ovr16": 77.75,
-      "ovr18": 77.44,
-      "ovr_all": 74.63,
-      "ovr_all_before": 74.42,
-      "budget": 600000000
+      "budget": 500000000
     },
     {
       "db": "SS Lazio",
@@ -1284,7 +1129,7 @@
       "country": "Itália",
       "squad": "db",
       "n_players": 33,
-      "rank": 34,
+      "rank": 32,
       "ovr11": 78.55,
       "ovr16": 77.63,
       "ovr18": 77.28,
@@ -1300,7 +1145,7 @@
       "country": "Espanha",
       "squad": "db",
       "n_players": 30,
-      "rank": 35,
+      "rank": 33,
       "ovr11": 79.27,
       "ovr16": 77.44,
       "ovr18": 76.89,
@@ -1316,12 +1161,44 @@
       "country": "Espanha",
       "squad": "db",
       "n_players": 27,
-      "rank": 36,
+      "rank": 34,
       "ovr11": 78.27,
       "ovr16": 77.44,
       "ovr18": 77.11,
       "ovr_all": 73.93,
       "ovr_all_before": 73.58,
+      "budget": 600000000
+    },
+    {
+      "db": "Fulham",
+      "name": "Fulham",
+      "abbr": "FUL",
+      "league": "pl",
+      "country": "Inglaterra",
+      "squad": "db",
+      "n_players": 26,
+      "rank": 35,
+      "ovr11": 78.18,
+      "ovr16": 77.44,
+      "ovr18": 77.11,
+      "ovr_all": 74.42,
+      "ovr_all_before": 74.42,
+      "budget": 600000000
+    },
+    {
+      "db": "Rayo Vallecano",
+      "name": "Rayo Vallecano",
+      "abbr": "RAY",
+      "league": "ll",
+      "country": "Espanha",
+      "squad": "db",
+      "n_players": 31,
+      "rank": 36,
+      "ovr11": 78.55,
+      "ovr16": 77.38,
+      "ovr18": 77,
+      "ovr_all": 72.77,
+      "ovr_all_before": 72.77,
       "budget": 700000000
     },
     {
@@ -1501,22 +1378,6 @@
       "budget": 900000000
     },
     {
-      "db": "Hull City",
-      "name": "Hull City",
-      "abbr": "HUL",
-      "league": "pl",
-      "country": "Inglaterra",
-      "squad": "db",
-      "n_players": 36,
-      "rank": 48,
-      "ovr11": 78,
-      "ovr16": 76.69,
-      "ovr18": 76.28,
-      "ovr_all": 73.17,
-      "ovr_all_before": 72.24,
-      "budget": 900000000
-    },
-    {
       "db": "R. Racing Club",
       "name": "R. Racing Club",
       "abbr": "RAC",
@@ -1524,29 +1385,13 @@
       "country": "Espanha",
       "squad": "db",
       "n_players": 29,
-      "rank": 49,
+      "rank": 48,
       "ovr11": 79.09,
       "ovr16": 76.63,
       "ovr18": 75.89,
       "ovr_all": 72.41,
       "ovr_all_before": 70.65,
-      "budget": 1000000000
-    },
-    {
-      "db": "Elche CF",
-      "name": "Elche CF",
-      "abbr": "ELC",
-      "league": "ll",
-      "country": "Espanha",
-      "squad": "db",
-      "n_players": 34,
-      "rank": 50,
-      "ovr11": 78.64,
-      "ovr16": 76.63,
-      "ovr18": 76,
-      "ovr_all": 71.53,
-      "ovr_all_before": 69.94,
-      "budget": 1000000000
+      "budget": 900000000
     },
     {
       "db": "Getafe CF",
@@ -1556,44 +1401,12 @@
       "country": "Espanha",
       "squad": "db",
       "n_players": 30,
-      "rank": 51,
+      "rank": 49,
       "ovr11": 77.73,
       "ovr16": 76.63,
       "ovr18": 76.28,
       "ovr_all": 72.1,
       "ovr_all_before": 71.32,
-      "budget": 1000000000
-    },
-    {
-      "db": "Coventry City",
-      "name": "Coventry City",
-      "abbr": "COV",
-      "league": "pl",
-      "country": "Inglaterra",
-      "squad": "db",
-      "n_players": 33,
-      "rank": 52,
-      "ovr11": 77.64,
-      "ovr16": 76.56,
-      "ovr18": 76.22,
-      "ovr_all": 73.88,
-      "ovr_all_before": 72.93,
-      "budget": 1000000000
-    },
-    {
-      "db": "Parma Calcio",
-      "name": "Parma Calcio",
-      "abbr": "PAR",
-      "league": "sa",
-      "country": "Itália",
-      "squad": "db",
-      "n_players": 30,
-      "rank": 53,
-      "ovr11": 78.36,
-      "ovr16": 76.44,
-      "ovr18": 75.72,
-      "ovr_all": 71.47,
-      "ovr_all_before": 69.74,
       "budget": 1000000000
     },
     {
@@ -1604,7 +1417,7 @@
       "country": "Itália",
       "squad": "db",
       "n_players": 34,
-      "rank": 54,
+      "rank": 50,
       "ovr11": 78.27,
       "ovr16": 76.38,
       "ovr18": 75.78,
@@ -1620,12 +1433,28 @@
       "country": "Itália",
       "squad": "db",
       "n_players": 36,
-      "rank": 55,
+      "rank": 51,
       "ovr11": 77.64,
       "ovr16": 76.31,
       "ovr18": 75.83,
       "ovr_all": 72,
       "ovr_all_before": 71.38,
+      "budget": 1000000000
+    },
+    {
+      "db": "Coventry City",
+      "name": "Coventry City",
+      "abbr": "COV",
+      "league": "pl",
+      "country": "Inglaterra",
+      "squad": "db",
+      "n_players": 32,
+      "rank": 52,
+      "ovr11": 76.82,
+      "ovr16": 75.94,
+      "ovr18": 75.61,
+      "ovr_all": 73.56,
+      "ovr_all_before": 72.93,
       "budget": 1000000000
     },
     {
@@ -1636,7 +1465,7 @@
       "country": "Itália",
       "squad": "db",
       "n_players": 32,
-      "rank": 56,
+      "rank": 53,
       "ovr11": 77.64,
       "ovr16": 75.63,
       "ovr18": 75,
@@ -1652,7 +1481,7 @@
       "country": "Espanha",
       "squad": "db",
       "n_players": 34,
-      "rank": 57,
+      "rank": 54,
       "ovr11": 77.55,
       "ovr16": 75.63,
       "ovr18": 75,
@@ -1668,12 +1497,92 @@
       "country": "Itália",
       "squad": "db",
       "n_players": 37,
-      "rank": 58,
+      "rank": 55,
       "ovr11": 76.73,
       "ovr16": 75.56,
       "ovr18": 75.11,
       "ovr_all": 70.65,
       "ovr_all_before": 69.89,
+      "budget": 1000000000
+    },
+    {
+      "db": "Hull City",
+      "name": "Hull City",
+      "abbr": "HUL",
+      "league": "pl",
+      "country": "Inglaterra",
+      "squad": "db",
+      "n_players": 33,
+      "rank": 56,
+      "ovr11": 75.45,
+      "ovr16": 74.75,
+      "ovr18": 74.5,
+      "ovr_all": 72.24,
+      "ovr_all_before": 72.24,
+      "budget": 1000000000
+    },
+    {
+      "db": "Elche CF",
+      "name": "Elche CF",
+      "abbr": "ELC",
+      "league": "ll",
+      "country": "Espanha",
+      "squad": "db",
+      "n_players": 31,
+      "rank": 57,
+      "ovr11": 74.36,
+      "ovr16": 73.44,
+      "ovr18": 73.06,
+      "ovr_all": 69.94,
+      "ovr_all_before": 69.94,
+      "budget": 1000000000
+    },
+    {
+      "db": "Parma Calcio",
+      "name": "Parma Calcio",
+      "abbr": "PAR",
+      "league": "sa",
+      "country": "Itália",
+      "squad": "db",
+      "n_players": 27,
+      "rank": 58,
+      "ovr11": 74.45,
+      "ovr16": 73.19,
+      "ovr18": 72.72,
+      "ovr_all": 69.74,
+      "ovr_all_before": 69.74,
+      "budget": 1000000000
+    },
+    {
+      "db": "AC Monza",
+      "name": "AC Monza",
+      "abbr": "MON",
+      "league": "sa",
+      "country": "Itália",
+      "squad": "db",
+      "n_players": 31,
+      "rank": 59,
+      "ovr11": 74.09,
+      "ovr16": 73.13,
+      "ovr18": 72.56,
+      "ovr_all": 68.77,
+      "ovr_all_before": 68.77,
+      "budget": 1000000000
+    },
+    {
+      "db": "US Lecce",
+      "name": "US Lecce",
+      "abbr": "LEC",
+      "league": "sa",
+      "country": "Itália",
+      "squad": "db",
+      "n_players": 29,
+      "rank": 60,
+      "ovr11": 73.45,
+      "ovr16": 72.19,
+      "ovr18": 71.83,
+      "ovr_all": 68.83,
+      "ovr_all_before": 68.83,
       "budget": 1000000000
     }
   ]

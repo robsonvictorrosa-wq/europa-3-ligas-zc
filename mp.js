@@ -10,10 +10,25 @@ module.exports=(app,uni)=>{
  const SCH=process.env.PGSCHEMA&&/^[a-z_][a-z0-9_]*$/.test(process.env.PGSCHEMA)?process.env.PGSCHEMA:null;
  
  if(SCH)pool.on('connect',c=>c.query(`SET search_path TO ${SCH}`).catch(()=>{}));
- const ready=(SCH?pool.query(`CREATE SCHEMA IF NOT EXISTS ${SCH}`):Promise.resolve()).then(()=>pool.query(fs.readFileSync(__dirname+'/pg.sql','utf8'))).then(()=>console.log('Postgres OK')).then(purgeTest).then(createLiga).then(syncIdades).then(migValuesNoAgeDisc1511).then(()=>require('./kit').runPostgres(pool)).then(()=>purgeRooms());
+ const ready=(SCH?pool.query(`CREATE SCHEMA IF NOT EXISTS ${SCH}`):Promise.resolve()).then(()=>pool.query(fs.readFileSync(__dirname+'/pg.sql','utf8'))).then(()=>console.log('Postgres OK')).then(purgeTest).then(createLiga).then(syncLeagueRoomClubs).then(syncIdades).then(migValuesNoAgeDisc1511).then(()=>require('./kit').runPostgres(pool)).then(()=>purgeRooms());
  // ===== Versão 50 clubes (banco novo) =====
  // A sala LIGA é criada ANTES das migrações (no original ela já existia quando as migrações rodaram); assim o leilão de pré-temporada
  // herdado (config/leilao-pre.json) vira lotes da sala nova. Verbas/caixas vêm direto do config (clubs[].budget) na criação da sala.
+
+ async function syncLeagueRoomClubs(){
+  try{
+   const E=require('./europa');E.loadClubs(uni);
+   const [room]=(await pool.query("SELECT id FROM rooms WHERE code='LIGA'")).rows;if(!room)return;
+   const have=new Set((await pool.query('SELECT club_id FROM room_clubs WHERE room_id=$1',[room.id])).rows.map(x=>+x.club_id));
+   const missing=uni.prepare('SELECT club_id FROM lib_clubs').all().map(x=>x.club_id).filter(id=>!have.has(+id));
+   if(!missing.length)return;
+   for(const id of missing){
+    const c=uni.prepare('SELECT wage_bill FROM clubs WHERE id=?').get(id);
+    await pool.query('INSERT INTO room_clubs(room_id,club_id,budget,wage_budget) VALUES($1,$2,$3,$4) ON CONFLICT(room_id,club_id) DO NOTHING',[room.id,id,0,Math.round((c?.wage_bill||0)*1.1)]);
+   }
+   console.log('syncLeagueRoomClubs: incluídos',missing.length,'clubes novos com verba 0');
+  }catch(e){console.error('syncLeagueRoomClubs',e.message)}
+ }
  async function createLiga(){const [x]=(await pool.query("SELECT id FROM rooms WHERE code='LIGA'")).rows;if(x)return;
   const c=await pool.connect();try{await c.query('BEGIN');
    const {rows:[room]}=await c.query("INSERT INTO rooms(code,name,owner_id,max_managers,mkt_stage,mkt_state) VALUES('LIGA','Europa 3 Ligas ZC',NULL,$1,'pre','waiting') ON CONFLICT(code) DO NOTHING RETURNING *",[require('./europa').N_CLUBS]);

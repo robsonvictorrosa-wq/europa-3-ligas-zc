@@ -24,7 +24,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    for(const m of MP.rows){const [h,a]=m.hg>m.ag?[1e6,0]:m.hg<m.ag?[0,1e6]:[3e5,3e5];if(h)pay.set(m.home,(pay.get(m.home)||0)+h);if(a)pay.set(m.away,(pay.get(m.away)||0)+a);}
    for(const [cid,v] of pay)await c.query('UPDATE room_clubs SET budget=budget+$3 WHERE room_id=$1 AND club_id=$2',[room.id,cid,v]);
    if(MP.rows.length)await note(c,room.id,`💰 Premiação por jogo da jornada ${round}: vitória € 1 mi, empate € 0,3 mi (${pay.size} clubes premiados).`);}
-  // fim de cada liga nacional (38 ou 34 rodadas jogadas): premiação por posição (config/europa.json prizes)
+  // fim de cada liga nacional (38 rodadas jogadas): premiação por posição (config/europa.json prizes)
   {const LS=(await c.query("SELECT * FROM competitions WHERE room_id=$1 AND season=$2 AND kind='league' AND NOT prizes_paid",[room.id,room.season])).rows;
    const pen=new Map((await c.query('SELECT club_id,penalty_pts FROM room_clubs WHERE room_id=$1 AND penalty_pts<>0',[room.id])).rows.map(x=>[x.club_id,x.penalty_pts]));
    for(const lc of LS){const ms=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND stage='league'",[lc.id])).rows;

@@ -1,4 +1,4 @@
-// Temporada: Premier/La Liga 38 rodadas, Serie A 34, 3 copas nacionais e 2 europeias, avançadas por jornada global.
+// Temporada: 3 ligas com 38 rodadas, 3 copas nacionais e 2 europeias (30 times, 8 jogos), avançadas por jornada global.
 const S=require('./sim'),E=require('./europa'),C=require('./comps'),{resenha}=require('./resenha');
 module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  E.loadClubs(uni);
@@ -75,7 +75,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   if(app.locals.canStart)await app.locals.canStart(room);
   const c=await pool.connect();let pen=[],ai=0;
   try{await c.query('BEGIN');await c.query('SELECT id FROM rooms WHERE id=$1 FOR UPDATE',[room.id]);
-   if(M){ai=await M.preseasonAI(c,room);if(!AGZ.AG.penalty_at_market_close)pen=await M.applyPenalties(c,room);}
+   const keepMarket=!!AGZ.AG.pre_market_during_rounds&&room.mkt_state==='market'&&room.mkt_until&&new Date(room.mkt_until)>Date.now();
+   if(M){if(!keepMarket)ai=await M.preseasonAI(c,room);if(!AGZ.AG.penalty_at_market_close)pen=await M.applyPenalties(c,room);}
    const avg=await ovr18Map(c,room.id);
    const byL=clubsByLeague();
    const nat=C.nationalSchedules(byL,avg,20261026+((+room.season||2026)-2026));
@@ -100,8 +101,9 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     await insertMatches(c,prelim.ida.map(g=>[comps['cup_'+lg.key].id,1,g.home,g.away,'prelim',1,g.tie,false]));
     await insertMatches(c,prelim.volta.map(g=>[comps['cup_'+lg.key].id,2,g.home,g.away,'prelim',2,g.tie,false]));
    }
-   comps.ucl=await mkComp('ucl','Champions League',18,null);
-   comps.el=await mkComp('el','Europa League',18,null);
+   const euRounds=C.EUROPE_LP_ROUNDS+2+2+2+2+1; // fase de liga + playoff, oitavas, quartas, semi e final
+   comps.ucl=await mkComp('ucl','Champions League',euRounds,null);
+   comps.el=await mkComp('el','Europa League',euRounds,null);
    const pack=(compId,sched)=>sched.flatMap((g,i)=>g.map(([h,a])=>[compId,i+1,h,a,'league',0,null,false]));
    await insertMatches(c,pack(comps.ucl.id,uclSched));
    await insertMatches(c,pack(comps.el.id,elSched));
@@ -171,22 +173,50 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    const out=[];
    const push=(home,away,extra={})=>out.push({home,away,home_name:byId[home]||club(home)?.name,away_name:byId[away]||club(away)?.name,...extra});
    if(step.kind==='league'){for(const lg of E.LEAGUES){const rn=step.rounds?step.rounds[lg.key]:step.round;if(!rn)continue;const rnd=(fx.leagues||{})[lg.key];const g=rnd&&rnd[rn-1];if(g)for(const [h,a] of g)push(h,a,{comp:lg.name,league_key:lg.key});}}
+   if(step.kind==='europe_lp'){
+    if(fx.ucl&&fx.ucl.length===C.EUROPE_N){const g=C.europeLeaguePhase(fx.ucl)[step.round-1];if(g)for(const [h,a] of g)push(h,a,{comp:'Champions League',comp_kind:'ucl'});}
+    if(fx.el&&fx.el.length===C.EUROPE_N){const g=C.europeLeaguePhase(fx.el)[step.round-1];if(g)for(const [h,a] of g)push(h,a,{comp:'Europa League',comp_kind:'el'});}
+   }
+   if(step.kind==='cup'&&step.stage==='prelim'){
+    for(const lg of E.LEAGUES){const seeds=(fx.cupSeeds||{})[lg.key];if(!seeds)continue;const legs=C.twoLegs(C.cupPairsPrelim(seeds),0,true);const list=step.leg===1?legs.ida:legs.volta;for(const g of list)push(g.home,g.away,{comp:lg.cup,comp_kind:'cup',league_key:lg.key,stage:'prelim',leg:step.leg,tie:g.tie});}
+   }
    return out;
   };
   s.json({status:room.status,current_matchday:room.current_matchday||0,total:C.TOTAL_MD,mid:C.MID_MD,
    rounds:C.PLAN.map(st=>({round:st.matchday,kind:st.kind,stage:st.stage||(st.kind==='league'||st.kind==='europe_lp'?'league':st.stage),leg:st.leg||0,label:st.label,at:AGZ.slotAt(st.matchday),win:st.mid_after?{stage:'mid',...((AGZ.AG.windows||{}).mid||{})}:st.matchday===C.TOTAL_MD?{stage:'end',...((AGZ.AG.windows||{}).end||{})}:null,games:gamesFor(st)}))});
  }));
 
+
+ // 02/12/2026: gera o calendário real (ligas, europeias e preliminar das copas) sem fechar o mercado e sem jogar rodadas.
+ async function migGenerateCalendar0212(){
+  const TAG='fixtures-liga-0212';
+  try{
+   if(process.env.NODE_ENV==='test')return false;
+   if((await pool.query('SELECT 1 FROM lib_migrations WHERE name=$1',[TAG])).rows.length)return true;
+   const [room]=await q("SELECT * FROM rooms WHERE code='LIGA'");
+   if(!room)return false;
+   if(room.status!=='lobby'){await pool.query("INSERT INTO lib_migrations(name) VALUES($1) ON CONFLICT DO NOTHING",[TAG]);return true;}
+   const [open]=await q("SELECT count(*)::int n FROM auction_lots WHERE room_id=$1 AND stage='surpresa' AND status='open'",[room.id]);
+   if(open.n)return false;
+   const [cc]=await q('SELECT count(*)::int n FROM competitions WHERE room_id=$1 AND season=$2',[room.id,room.season]);
+   if(cc.n){await pool.query("INSERT INTO lib_migrations(name) VALUES($1) ON CONFLICT DO NOTHING",[TAG]);return true;}
+   await startSeason(room);
+   await pool.query("INSERT INTO lib_migrations(name) VALUES($1) ON CONFLICT DO NOTHING",[TAG]);
+   if(M&&M.note)await M.note(pool,room.id,'📅 Calendário gerado: 3 ligas (38 rodadas), Champions e Europa League (30 times, 8 jogos) e chaveamento das copas (ida e volta). Rodada 1 em 05/12 às 12:00 (Brasília). Mercado segue aberto até 04/12 às 23:59.');
+   console.log('migGenerateCalendar0212 OK');
+   return true;
+  }catch(e){console.error('migGenerateCalendar0212',e.message);return false;}
+ }
  // Agenda automática
  let agBusy=false;
  async function agendaJogos(){if(agBusy||AGZ.AG.paused)return;
   agBusy=true;try{const [room]=await q('SELECT * FROM rooms WHERE code=$1',[AGZ.AG.room||'LIGA']);if(!room)return;const now=Date.now();
-  if(room.status==='lobby'){if(!room.fixtures)await fixturesPreview(room);const t=AGZ.slotAt(1);if(t&&now>=Date.parse(t)-10*60e3){try{await startSeason(room);console.log('agenda: temporada iniciada');}catch(e){console.error('agenda start',e.message);}}return;}
+  if(room.status==='lobby'){if(await migGenerateCalendar0212())return;if(!room.fixtures)await fixturesPreview(room);const t=AGZ.slotAt(1);if(t&&now>=Date.parse(t)-10*60e3){try{await startSeason(room);console.log('agenda: temporada iniciada');}catch(e){console.error('agenda start',e.message);}}return;}
   if(room.status!=='season')return;
   const next=(room.current_matchday||0)+1;const t=AGZ.slotAt(next);
   if(next<=C.TOTAL_MD&&t&&now>=Date.parse(t)){try{await advance(room.id,'Agenda automática');console.log('agenda: jornada',next);}catch(e){console.error('agenda jornada',e.message);}}
  }catch(e){console.error('agendaJogos',e.message)}finally{agBusy=false}}
- setInterval(agendaJogos,20000);setTimeout(agendaJogos,8000);
+ setInterval(agendaJogos,20000);setTimeout(agendaJogos,8000);setTimeout(()=>migGenerateCalendar0212(),12000);
 
  app.get('/api/rooms/:code/season',auth,wrap(async(r,s)=>{const room=await member(r);const comps=await q('SELECT * FROM competitions WHERE room_id=$1 AND season=$2 ORDER BY id',[room.id,room.season]);
   const mans=await q('SELECT m.user_id,u.nick,m.club_id,m.ready FROM room_managers m JOIN users u ON u.id=m.user_id WHERE room_id=$1',[room.id]);const me=mans.find(m=>m.user_id===r.user.id);
