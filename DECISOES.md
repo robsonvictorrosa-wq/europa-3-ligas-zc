@@ -92,3 +92,4 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
   - Kanté (Getafe) e Bowen (Udinese) **ficam onde estão** (foram vendidos pelo Coventry ainda com o Pedro de técnico, em 30/11/2026).
 - A verba da faixa no config foi recalculada com os 60 e com a devolução dos 12. Na sala, só os times sem técnico (incluindo Monza e Lecce) têm o saldo zerado; os times com técnico **mantêm o saldo já movimentado** do mercado.
 - O calendário completo (38 rodadas das 3 ligas, fase de liga da Champions e da Europa League com 8 jogos, e a preliminar das 3 copas em ida e volta) é gerado na sala sem fechar o mercado e sem antecipar jogos. A rodada 1 permanece em 05/12/2026 às 12:00 (Brasília).
+- Na fase de liga da Champions e da Europa League, nenhum jogo é entre clubes do mesmo país: cada time enfrenta 4 de cada um dos outros 2 países, com 4 jogos em casa e 4 fora (2 e 2 contra cada país).

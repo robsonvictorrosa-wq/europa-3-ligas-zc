@@ -23,6 +23,21 @@ for(const md of mds){
 }
 assert.strictEqual(seen.size,120);
 for(const id of ids30){assert.strictEqual(cnt.get(id),8);assert.strictEqual(homes.get(id),4);}
+const ctry=id=>Math.floor((id-1)/10);
+const vsCtry=new Map(ids30.map(id=>[id,[0,0,0]]));
+const homeCtry=new Map(ids30.map(id=>[id,[0,0,0]]));
+for(const md of mds) for(const [h,a] of md){
+  assert.notStrictEqual(ctry(h),ctry(a),'jogo do mesmo país');
+  vsCtry.get(h)[ctry(a)]++;vsCtry.get(a)[ctry(h)]++;
+  homeCtry.get(h)[ctry(a)]++;
+}
+for(const id of ids30){
+  const mine=ctry(id);
+  for(let k=0;k<3;k++){
+    if(k===mine){assert.strictEqual(vsCtry.get(id)[k],0);assert.strictEqual(homeCtry.get(id)[k],0);}
+    else{assert.strictEqual(vsCtry.get(id)[k],4);assert.strictEqual(homeCtry.get(id)[k],2);}
+  }
+}
 assert.throws(()=>C.europeLeaguePhase([...Array(29)].map((_,i)=>i+1)));
 
 const clubs20=[...Array(20)].map((_,i)=>i+1);

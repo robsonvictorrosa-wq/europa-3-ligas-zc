@@ -83,8 +83,9 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    const prevT=await prevLeagueTables(c,room,room.season-1);
    const champs=prevT?await prevChampions(c,room,room.season-1):null;
    const eu=E.qualifyEurope({season:prevT?2:1,tables:prevT,uni,champions:champs});
-   const uclSched=C.europeLeaguePhase(eu.ucl);
-   const elSched=C.europeLeaguePhase(eu.el);
+   const leagueOf=id=>uni.prepare('SELECT league_key FROM lib_clubs WHERE club_id=?').get(id)?.league_key;
+   const uclSched=C.europeLeaguePhase(eu.ucl,leagueOf);
+   const elSched=C.europeLeaguePhase(eu.el,leagueOf);
    const cupSeeds={};for(const lg of E.LEAGUES)cupSeeds[lg.key]=cupSeedIds(lg.key,prevT);
    async function mkComp(kind,name,rounds,league_key){
     const {rows:[comp]}=await c.query('INSERT INTO competitions(room_id,season,league_id,name,rounds_total,kind,league_key) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',[room.id,room.season,null,name,rounds,kind,league_key||null]);
@@ -174,8 +175,9 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    const push=(home,away,extra={})=>out.push({home,away,home_name:byId[home]||club(home)?.name,away_name:byId[away]||club(away)?.name,...extra});
    if(step.kind==='league'){for(const lg of E.LEAGUES){const rn=step.rounds?step.rounds[lg.key]:step.round;if(!rn)continue;const rnd=(fx.leagues||{})[lg.key];const g=rnd&&rnd[rn-1];if(g)for(const [h,a] of g)push(h,a,{comp:lg.name,league_key:lg.key});}}
    if(step.kind==='europe_lp'){
-    if(fx.ucl&&fx.ucl.length===C.EUROPE_N){const g=C.europeLeaguePhase(fx.ucl)[step.round-1];if(g)for(const [h,a] of g)push(h,a,{comp:'Champions League',comp_kind:'ucl'});}
-    if(fx.el&&fx.el.length===C.EUROPE_N){const g=C.europeLeaguePhase(fx.el)[step.round-1];if(g)for(const [h,a] of g)push(h,a,{comp:'Europa League',comp_kind:'el'});}
+    const leagueOf=id=>uni.prepare('SELECT league_key FROM lib_clubs WHERE club_id=?').get(id)?.league_key;
+    if(fx.ucl&&fx.ucl.length===C.EUROPE_N){const g=C.europeLeaguePhase(fx.ucl,leagueOf)[step.round-1];if(g)for(const [h,a] of g)push(h,a,{comp:'Champions League',comp_kind:'ucl'});}
+    if(fx.el&&fx.el.length===C.EUROPE_N){const g=C.europeLeaguePhase(fx.el,leagueOf)[step.round-1];if(g)for(const [h,a] of g)push(h,a,{comp:'Europa League',comp_kind:'el'});}
    }
    if(step.kind==='cup'&&step.stage==='prelim'){
     for(const lg of E.LEAGUES){const seeds=(fx.cupSeeds||{})[lg.key];if(!seeds)continue;const legs=C.twoLegs(C.cupPairsPrelim(seeds),0,true);const list=step.leg===1?legs.ida:legs.volta;for(const g of list)push(g.home,g.away,{comp:lg.cup,comp_kind:'cup',league_key:lg.key,stage:'prelim',leg:step.leg,tie:g.tie});}

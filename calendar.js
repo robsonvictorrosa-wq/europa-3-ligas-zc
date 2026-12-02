@@ -30,8 +30,14 @@ function fromFixtures(fx,clubId){
       for(const g of prelim.volta)pushPair(out,clubId,g.home,g.away,{comp_kind:'cup',comp:lg.cup,comp_key:'cup-'+lg.key,round:2,stage:'prelim',leg:2,tie:g.tie,played:false});
     }
   }
-  if(fx.ucl?.length===C.EUROPE_N)C.europeLeaguePhase(fx.ucl).forEach((g,i)=>g.forEach(([h,a])=>pushPair(out,clubId,h,a,{comp_kind:'ucl',comp:'Champions League',comp_key:'ucl',round:i+1,stage:'league',leg:0,played:false})));
-  if(fx.el?.length===C.EUROPE_N)C.europeLeaguePhase(fx.el).forEach((g,i)=>g.forEach(([h,a])=>pushPair(out,clubId,h,a,{comp_kind:'el',comp:'Europa League',comp_key:'el',round:i+1,stage:'league',leg:0,played:false})));
+  const leagueOf=id=>{
+    for(const lg of ['pl','ll','sa']){
+      for(const md of fx.leagues?.[lg]||[]) for(const [h,a] of md){if(h===id||a===id)return lg;}
+    }
+    return null;
+  };
+  if(fx.ucl?.length===C.EUROPE_N)C.europeLeaguePhase(fx.ucl,leagueOf).forEach((g,i)=>g.forEach(([h,a])=>pushPair(out,clubId,h,a,{comp_kind:'ucl',comp:'Champions League',comp_key:'ucl',round:i+1,stage:'league',leg:0,played:false})));
+  if(fx.el?.length===C.EUROPE_N)C.europeLeaguePhase(fx.el,leagueOf).forEach((g,i)=>g.forEach(([h,a])=>pushPair(out,clubId,h,a,{comp_kind:'el',comp:'Europa League',comp_key:'el',round:i+1,stage:'league',leg:0,played:false})));
   return out;
 }
 
