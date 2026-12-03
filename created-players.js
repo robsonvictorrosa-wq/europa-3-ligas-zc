@@ -28,7 +28,7 @@ function describe(){
       height_cm:+p.height_cm||180,weight_kg:+p.weight_kg||75,
       preferred_foot:p.preferred_foot||'Direito',
       weak_foot:p.weak_foot??3,skill_moves:p.skill_moves??3,
-      gender:p.gender||'Homem',is_legend:0,contract_end:p.contract_end||2028,
+      gender:p.gender||'Homem',is_legend:p.is_legend?1:0,contract_end:p.contract_end||2028,
       wage:wageOf(overall),club_id:+p.club_id
     };
     row.market_value=VAL(row);
@@ -39,8 +39,8 @@ function describe(){
 function insertSqlite(db){
   const rows=describe();
   const ins=db.prepare(`INSERT INTO players(id,name,nationality,club_id,base_club_id,positions,primary_position,overall,potential,age,height_cm,weight_kg,preferred_foot,weak_foot,skill_moves,gender,market_value,wage,release_clause,contract_end,stats,is_legend)
-    VALUES(@id,@name,@nationality,@club_id,@base_club_id,@positions,@primary_position,@overall,@potential,@age,@height_cm,@weight_kg,@preferred_foot,@weak_foot,@skill_moves,@gender,@market_value,@wage,NULL,@contract_end,'{}',0)`);
-  const upd=db.prepare(`UPDATE players SET name=@name,nationality=@nationality,positions=@positions,primary_position=@primary_position,overall=@overall,potential=@potential,age=@age,height_cm=@height_cm,weight_kg=@weight_kg,preferred_foot=@preferred_foot,weak_foot=@weak_foot,skill_moves=@skill_moves,market_value=@market_value,wage=@wage,contract_end=@contract_end WHERE id=@id`);
+    VALUES(@id,@name,@nationality,@club_id,@base_club_id,@positions,@primary_position,@overall,@potential,@age,@height_cm,@weight_kg,@preferred_foot,@weak_foot,@skill_moves,@gender,@market_value,@wage,NULL,@contract_end,'{}',@is_legend)`);
+  const upd=db.prepare(`UPDATE players SET name=@name,nationality=@nationality,positions=@positions,primary_position=@primary_position,overall=@overall,potential=@potential,age=@age,height_cm=@height_cm,weight_kg=@weight_kg,preferred_foot=@preferred_foot,weak_foot=@weak_foot,skill_moves=@skill_moves,market_value=@market_value,wage=@wage,contract_end=@contract_end,is_legend=@is_legend WHERE id=@id`);
   const created=[],touched=new Set();
   db.transaction(()=>{
     for(const p of rows){
@@ -65,4 +65,40 @@ function insertSqlite(db){
   return {players:rows,created:created.length};
 }
 
-module.exports={CFG,wageOf,ageOn,describe,insertSqlite};
+
+async function seedRoom(pool,uni,room){
+  if(!room)return {ok:0};
+  const rows=describe();
+  for(const p of rows){
+    const dest=+p.club_id;
+    if(!dest)continue;
+    await pool.query(`INSERT INTO room_players(room_id,player_id,club_id,overall,potential,age,wage,market_value,contract_end)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      ON CONFLICT(room_id,player_id) DO UPDATE SET overall=$4,potential=$5,age=$6,wage=COALESCE(room_players.wage,$7),market_value=$8,contract_end=COALESCE(room_players.contract_end,$9)`,
+      [room.id,p.id,dest,p.overall,p.potential,p.age,p.wage,p.market_value,p.contract_end||2028]);
+  }
+  const restored=await restoreSoldOwnership(pool,room);
+  console.log('created-players: sala',room.code,'jogadores',rows.length,'restaurados',restored.restored||0);
+  return {ok:1,n:rows.length,restored:restored.restored||0};
+}
+
+// Se o jogador já foi transferido, o clube atual é o da última transferência ok (não o clube do JSON).
+async function restoreSoldOwnership(pool,room){
+  if(!room)return {ok:0,restored:0};
+  const ids=describe().map(p=>p.id);
+  if(!ids.length)return {ok:1,restored:0};
+  const {rows}=await pool.query(`UPDATE room_players rp SET club_id=x.to_club
+    FROM (
+      SELECT DISTINCT ON (t.player_id) t.player_id, t.to_club
+      FROM transfers t
+      WHERE t.room_id=$1 AND t.status='ok' AND t.player_id=ANY($2::int[])
+      ORDER BY t.player_id, t.created_at DESC, t.id DESC
+    ) x
+    WHERE rp.room_id=$1 AND rp.player_id=x.player_id AND rp.club_id IS DISTINCT FROM x.to_club
+    RETURNING rp.player_id, rp.club_id`,[room.id,ids]);
+  if(rows.length)await pool.query('UPDATE rooms SET version=version+1 WHERE id=$1',[room.id]);
+  if(rows.length)console.log('created-players: restaurados',rows.length,'jogadores vendidos na sala',room.code);
+  return {ok:1,restored:rows.length,players:rows};
+}
+
+module.exports={CFG,wageOf,ageOn,describe,insertSqlite,seedRoom,restoreSoldOwnership};

@@ -38,6 +38,146 @@
       "weak_foot": 3,
       "skill_moves": 3,
       "club_id": 728
+    },
+    {
+      "id": 96200002,
+      "name": "Gabixinha",
+      "pos": "ATA",
+      "positions": [
+        "ATA",
+        "PD"
+      ],
+      "overall": 79,
+      "potential": 80,
+      "age": 25,
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 180,
+      "weight_kg": 75,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 133
+    },
+    {
+      "id": 96200003,
+      "name": "Bontempo",
+      "pos": "MC",
+      "positions": [
+        "MC",
+        "MD",
+        "MEI",
+        "PD"
+      ],
+      "overall": 76,
+      "potential": 84,
+      "age": 21,
+      "dob": "2005-01-16",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 181,
+      "weight_kg": 73,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 657
+    },
+    {
+      "id": 96200004,
+      "name": "Matheuzinho",
+      "pos": "LD",
+      "positions": [
+        "LD",
+        "MD"
+      ],
+      "overall": 77,
+      "potential": 81,
+      "age": 26,
+      "dob": "2000-09-08",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 171,
+      "weight_kg": 65,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 340
+    },
+    {
+      "id": 96200005,
+      "name": "Marcos Antônio",
+      "pos": "MC",
+      "positions": [
+        "MC",
+        "VOL",
+        "MEI"
+      ],
+      "overall": 79,
+      "potential": 82,
+      "age": 26,
+      "dob": "2000-06-13",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 166,
+      "weight_kg": 65,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 223
+    },
+    {
+      "id": 96200006,
+      "name": "Everson",
+      "pos": "GOL",
+      "positions": [
+        "GOL"
+      ],
+      "overall": 82,
+      "potential": 82,
+      "age": 36,
+      "dob": "1990-07-22",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 192,
+      "weight_kg": 86,
+      "weak_foot": 3,
+      "skill_moves": 1,
+      "club_id": 369
+    },
+    {
+      "id": 96200007,
+      "name": "Rony Rústico",
+      "pos": "ATA",
+      "positions": [
+        "ATA"
+      ],
+      "overall": 75,
+      "potential": 76,
+      "age": 31,
+      "dob": "1995-05-11",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 166,
+      "weight_kg": 68,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 536
+    },
+    {
+      "id": 96200008,
+      "name": "Vágner Love",
+      "pos": "ATA",
+      "positions": [
+        "ATA"
+      ],
+      "overall": 83,
+      "potential": 83,
+      "age": 33,
+      "dob": "1984-06-11",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 172,
+      "weight_kg": 72,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "is_legend": 1,
+      "club_id": 530
     }
   ]
 }
