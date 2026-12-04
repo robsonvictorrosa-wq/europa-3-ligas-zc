@@ -104,3 +104,5 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - **04/12/2026:** Emerson Sheik (id 96200009, PE/PD/ME/MD, over 85, potencial de referência 89 do Barcola, nascido em 06/04/1978, 48 anos e por isso não evolui) entra no Málaga CF no lugar do Leandro Trossard (id 207421). O Trossard vai para Sem Clube, sem ser apagado e sem movimento de verba do Málaga. O Barcola permanece no Alavés e não é alterado.
 
 - **04/12/2026:** Waldemar Anton (id 229476) vai do RCD Espanyol para o Torino FC por € 510 mi; Antoine Griezmann (id 194765) vai do RCD Espanyol para o Ipswich Town por € 220 mi. O Espanyol está sem técnico; a verba dele não foi creditada. Só o Torino e o Ipswich foram debitados.
+
+- **04/12/2026:** o RCD Espanyol (id 292) passa a ser tratado como os outros times sem técnico: verba 0, sem negociar, sem punição da meta de 6, escalação automática e jogando normalmente. Continua recebendo a premiação por jogo (vitória € 3 mi, empate € 2 mi).

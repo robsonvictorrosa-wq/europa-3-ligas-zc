@@ -96,5 +96,5 @@ assert.match(ui,/setorLinha\(d\.strength,'neste jogo'\)/);
 assert.match(ui,/setorLinha\(d\.strength\|\|m\.strength,'elenco atual'\)/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v32'/);
+assert.match(sw,/const V='e3-v33'/);
 console.log('ok: motor usa overall atual (evolução)');
