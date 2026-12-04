@@ -3,12 +3,16 @@ const fs=require('fs');
 const path=require('path');
 const Database=require('better-sqlite3');
 const VAL=require('../value');
-const {insertSqlite,wageOf}=require('../created-players');
+const {insertSqlite,wageOf,freeClubId,releaseInSqlite}=require('../created-players');
 
 const dbPath=path.join(__dirname,'../data/game.db');
 const db=new Database(dbPath);
+const malagaBudget=+db.prepare('SELECT budget FROM clubs WHERE id=127').get().budget;
+const barcolaBefore=db.prepare('SELECT club_id,overall,potential,name FROM players WHERE id=264652').get();
 insertSqlite(db);
 insertSqlite(db);
+assert.strictEqual(+db.prepare('SELECT budget FROM clubs WHERE id=127').get().budget,malagaBudget,'verba do Málaga não pode mudar');
+assert.deepStrictEqual(db.prepare('SELECT club_id,overall,potential,name FROM players WHERE id=264652').get(),barcolaBefore,'Barcola não pode ser alterado');
 
 const kaio=db.prepare('SELECT * FROM players WHERE id=96200000').get();
 assert.ok(kaio,'Kaio Jorge precisa existir no SQLite');
@@ -70,9 +74,47 @@ for(const [id,e] of Object.entries(expect)){
   assert.strictEqual(+pl.market_value,VAL(pl));
   assert.strictEqual(db.prepare('SELECT count(*) n FROM players WHERE name=?').get(e.name).n,1);
 }
+
 assert.strictEqual(+db.prepare('SELECT is_legend FROM players WHERE id=96200008').get().is_legend,1);
 
+const sheik=db.prepare('SELECT * FROM players WHERE id=96200009').get();
+assert.ok(sheik,'Emerson Sheik precisa existir no SQLite');
+assert.strictEqual(sheik.name,'Emerson Sheik');
+assert.strictEqual(sheik.nationality,'Brasil');
+assert.strictEqual(sheik.primary_position,'PE');
+assert.deepStrictEqual(JSON.parse(sheik.positions),['PE','PD','ME','MD']);
+assert.strictEqual(sheik.overall,85);
+// Referência do Barcola é 85/89, mas com 48 anos a regra do site trava o potencial no over (não evolui).
+assert.strictEqual(sheik.potential,85);
+assert.strictEqual(sheik.age,48);
+assert.strictEqual(sheik.club_id,127);
+assert.strictEqual(+sheik.is_legend,0);
+assert.strictEqual(+sheik.wage,wageOf(85));
+assert.strictEqual(+sheik.market_value,VAL(sheik));
+assert.strictEqual(db.prepare('SELECT count(*) n FROM players WHERE name=?').get('Emerson Sheik').n,1);
+const cfg=JSON.parse(fs.readFileSync(path.join(__dirname,'../config/created-players.json'),'utf8'));
+const cfgSheik=(cfg.players||[]).find(p=>p.id===96200009);
+assert.strictEqual(cfgSheik.potential,89);
+assert.strictEqual(cfgSheik.dob,'1978-04-06');
+const BD=require('../birth');BD.load(db);
+assert.strictEqual(BD.birth(96200009),'1978-04-06');
+assert.strictEqual(BD.ageOf(96200009,'2026-12-04'),48);
+
+const free=freeClubId(db);
+const tross=db.prepare('SELECT * FROM players WHERE id=207421').get();
+assert.ok(tross,'Trossard não pode ser apagado');
+assert.strictEqual(tross.name,'Leandro Trossard');
+assert.strictEqual(tross.overall,82);
+assert.strictEqual(tross.potential,83);
+assert.strictEqual(tross.club_id,free);
+assert.strictEqual(db.prepare('SELECT name FROM clubs WHERE id=?').get(free).name,'Sem Clube');
+assert.strictEqual(db.prepare('SELECT club_id FROM players WHERE id=96200009').get().club_id,127);
+assert.ok(!db.prepare('SELECT 1 FROM players WHERE club_id=127 AND id=207421').get());
+assert.equal(typeof releaseInSqlite,'function');
+assert.strictEqual(releaseInSqlite(db).length,0,'liberação é idempotente');
+
 const {seedRoom,restoreSoldOwnership}=require('../created-players');
+
 assert.equal(typeof seedRoom,'function');
 assert.equal(typeof restoreSoldOwnership,'function');
 const extras=fs.readFileSync(path.join(__dirname,'../extras.js'),'utf8');
@@ -81,7 +123,7 @@ assert.match(extras,/created-players'\).seedRoom/);
 const src=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(src,/created-players/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v30'/);
+assert.match(sw,/const V='e3-v31'/);
 
 db.close();
-console.log('ok: 9 jogadores criados (incl. Gabixinha, Bontempo, Matheuzinho, Marcos Antônio, Everson, Rony Rústico e Vágner Love lenda), seed não sobrescreve clube vendido, cache e3-v30');
+console.log('ok: 10 jogadores criados (incl. Emerson Sheik no Málaga no lugar do Trossard, que fica Sem Clube), seed não sobrescreve clube vendido, cache e3-v31');

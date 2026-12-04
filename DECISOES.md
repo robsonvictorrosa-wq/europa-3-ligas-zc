@@ -100,3 +100,5 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - **02/12/2026:** premiação por jogo passa a ser vitória € 3 mi e empate € 2 mi (antes € 1 mi / € 0,3 mi), em todas as competições. Derrota não paga. Vale também para times sem técnico.
 
 - **04/12/2026:** punição de 3 pontos na liga nacional para Atlético de Madrid (Breno), Real Betis (Trevo), Racing (Mota) e Venezia (Gurd). Não vale para copas, Champions e Europa League. Times sem técnico continuam sem punição.
+
+- **04/12/2026:** Emerson Sheik (id 96200009, PE/PD/ME/MD, over 85, potencial de referência 89 do Barcola, nascido em 06/04/1978, 48 anos e por isso não evolui) entra no Málaga CF no lugar do Leandro Trossard (id 207421). O Trossard vai para Sem Clube, sem ser apagado e sem movimento de verba do Málaga. O Barcola permanece no Alavés e não é alterado.

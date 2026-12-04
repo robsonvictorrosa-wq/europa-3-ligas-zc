@@ -178,6 +178,37 @@
       "skill_moves": 3,
       "is_legend": 1,
       "club_id": 530
+    },
+    {
+      "id": 96200009,
+      "name": "Emerson Sheik",
+      "pos": "PE",
+      "positions": [
+        "PE",
+        "PD",
+        "ME",
+        "MD"
+      ],
+      "overall": 85,
+      "potential": 89,
+      "age": 48,
+      "dob": "1978-04-06",
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 180,
+      "weight_kg": 75,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 127
+    }
+  ],
+  "releases": [
+    {
+      "player_id": 207421,
+      "name": "Leandro Trossard",
+      "from_club_id": 127,
+      "replaced_by": 96200009,
+      "kind": "liberação"
     }
   ]
 }
