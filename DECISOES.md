@@ -98,3 +98,5 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - **Mistura do calendário (02/12/2026):** mudaram só as datas das jornadas 30–65; os confrontos gerados continuam os mesmos. Rodada 1 em 05/12 12:00 e janela do meio em 19/12 seguem iguais; a última rodada da liga é 09/01/2027 12:00 e a final da Champions e da Europa League é 09/01/2027 19:00 (a temporada continua terminando em 09/01).
 - **02/12/2026:** tirados o leilão e o mercado que apareciam em 10 e 11/01, depois da última jornada. A janela do meio (19–22/12) e o mercado atual até 04/12 23:59 não mudam.
 - **02/12/2026:** premiação por jogo passa a ser vitória € 3 mi e empate € 2 mi (antes € 1 mi / € 0,3 mi), em todas as competições. Derrota não paga. Vale também para times sem técnico.
+
+- **04/12/2026:** punição de 3 pontos na liga nacional para Atlético de Madrid (Breno), Real Betis (Trevo), Racing (Mota) e Venezia (Gurd). Não vale para copas, Champions e Europa League. Times sem técnico continuam sem punição.

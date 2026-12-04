@@ -81,7 +81,7 @@ assert.match(extras,/created-players'\).seedRoom/);
 const src=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(src,/created-players/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v29'/);
+assert.match(sw,/const V='e3-v30'/);
 
 db.close();
-console.log('ok: 9 jogadores criados (incl. Gabixinha, Bontempo, Matheuzinho, Marcos Antônio, Everson, Rony Rústico e Vágner Love lenda), seed não sobrescreve clube vendido, cache e3-v29');
+console.log('ok: 9 jogadores criados (incl. Gabixinha, Bontempo, Matheuzinho, Marcos Antônio, Everson, Rony Rústico e Vágner Love lenda), seed não sobrescreve clube vendido, cache e3-v30');

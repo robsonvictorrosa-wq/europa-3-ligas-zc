@@ -40,7 +40,7 @@ assert.match(ui,/Liderando outro/);
 assert.match(ui,/leading&&leading\.id!==l\.id/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v29'/);
+assert.match(sw,/const V='e3-v30'/);
 assert.doesNotMatch(sw,/const V='zc-v48'/);
 
-console.log('ok: unbid bloqueado; quem lidera não lança em outro lote; libera depois de ser coberto; UI e cache e3-v29');
+console.log('ok: unbid bloqueado; quem lidera não lança em outro lote; libera depois de ser coberto; UI e cache e3-v30');

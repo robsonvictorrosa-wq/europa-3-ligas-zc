@@ -179,3 +179,17 @@ ALTER TABLE competitions ADD COLUMN IF NOT EXISTS kind TEXT;
 ALTER TABLE competitions ADD COLUMN IF NOT EXISTS league_key TEXT;
 
 CREATE TABLE IF NOT EXISTS lib_migrations(name TEXT PRIMARY KEY,at TIMESTAMPTZ DEFAULT now());
+
+-- 04/12/2026 (Robson): punições de pontos na liga nacional, com motivo e data
+CREATE TABLE IF NOT EXISTS room_penalties(
+  id SERIAL PRIMARY KEY,
+  room_id INT REFERENCES rooms(id) ON DELETE CASCADE,
+  club_id INT NOT NULL,
+  season INT,
+  pts INT NOT NULL,
+  reason TEXT,
+  source TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  created_by TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS room_penalties_src ON room_penalties(room_id,club_id,source) WHERE source IS NOT NULL;

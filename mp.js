@@ -10,7 +10,7 @@ module.exports=(app,uni)=>{
  const SCH=process.env.PGSCHEMA&&/^[a-z_][a-z0-9_]*$/.test(process.env.PGSCHEMA)?process.env.PGSCHEMA:null;
  
  if(SCH)pool.on('connect',c=>c.query(`SET search_path TO ${SCH}`).catch(()=>{}));
- const ready=(SCH?pool.query(`CREATE SCHEMA IF NOT EXISTS ${SCH}`):Promise.resolve()).then(()=>pool.query(fs.readFileSync(__dirname+'/pg.sql','utf8'))).then(()=>console.log('Postgres OK')).then(purgeTest).then(createLiga).then(syncLeagueRoomClubs).then(syncIdades).then(migValuesNoAgeDisc1511).then(()=>require('./kit').runPostgres(pool)).then(()=>purgeRooms());
+ const ready=(SCH?pool.query(`CREATE SCHEMA IF NOT EXISTS ${SCH}`):Promise.resolve()).then(()=>pool.query(fs.readFileSync(__dirname+'/pg.sql','utf8'))).then(()=>console.log('Postgres OK')).then(purgeTest).then(createLiga).then(syncLeagueRoomClubs).then(syncIdades).then(migValuesNoAgeDisc1511).then(()=>require('./kit').runPostgres(pool)).then(()=>require('./penalties').runPostgres(pool)).then(()=>purgeRooms());
  // ===== Versão 50 clubes (banco novo) =====
  // A sala LIGA é criada ANTES das migrações (no original ela já existia quando as migrações rodaram); assim o leilão de pré-temporada
  // herdado (config/leilao-pre.json) vira lotes da sala nova. Verbas/caixas vêm direto do config (clubs[].budget) na criação da sala.
@@ -229,6 +229,7 @@ async function migLeilaoMid1111b(){if((await pool.query("SELECT 1 FROM lib_migra
  require('./season')({app,uni,q,pool,auth,wrap,fail,member,bump,R,M});
  require('./extras')({app,uni,q,pool,auth,wrap,fail,member,bump,R,M});
  require('./kit').attach({app,uni,q,pool,auth,wrap,fail,member,bump,R,M});
+ require('./penalties').attach({app,uni,q,pool,auth,wrap,fail,member,R});
  require('./bolao')({app,uni,q,pool,auth,wrap,fail,member});
  require('./temporadas')({app,uni,q,pool,auth,wrap,fail,member,R,ready}); // painel da temporada (nova temporada / reset), só admin
  // apagar a própria conta (usado também para limpar usuários de teste): exige PIN

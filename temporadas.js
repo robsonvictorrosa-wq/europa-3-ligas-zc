@@ -7,7 +7,7 @@
 // e dentro da mesma transação que cria cada temporada nova.
 const A=require('./agenda');
 module.exports=({app,uni,q,pool,auth,wrap,fail,member,R,ready})=>{
- const SNAP_TABLES=['room_clubs','room_players','lineups','offers','negotiations','transfers','auction_lots'];
+ const SNAP_TABLES=['room_clubs','room_players','lineups','offers','negotiations','transfers','auction_lots','room_penalties'];
  const ROOM_SKIP=new Set(['id','code','name','owner_id','max_managers','created_at','version']);
  const LOT_CHILD=['auction_bids','auction_bid_log'];
  const adminOnly=r=>{if(!r.user?.admin)throw fail('Só administradores',403);};
@@ -65,7 +65,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,R,ready})=>{
    // evolução: o over atual vira a base da nova temporada (ninguém perde over)
    await c.query('UPDATE room_players SET ovr_start=NULL WHERE room_id=$1',[room.id]);
    // punições de pontos da pré-temporada anterior zeram (caixa é mantido)
-   await c.query('UPDATE room_clubs SET penalty_pts=0 WHERE room_id=$1',[room.id]);
+   await require('./penalties').clearRoom(c,room.id);
    const rc=await cols(c,'rooms');const extra=rc.includes('zc_mkt_fixed')?',zc_mkt_fixed=false':'';
    await c.query(`UPDATE rooms SET season=$2,status='lobby',mkt_stage='pre',mkt_state='waiting',mkt_until=NULL,auction_open=false,auction_excl='{}',fixtures=NULL,current_matchday=0,market_day=0,window_override=NULL,window_was_open=false${extra},version=version+1 WHERE id=$1`,[room.id,ns]);
    await c.query('UPDATE room_managers SET ready=false WHERE room_id=$1',[room.id]);

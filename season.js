@@ -243,7 +243,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   if(comp.kind==='ucl'||comp.kind==='el')opts.zones=true,opts.zoneFn=pos=>pos<=8?'r16':pos<=24?'playoff':null;
   const ids=comp.league_key?clubsByLeague()[comp.league_key]:(await q("SELECT DISTINCT home id FROM matches WHERE comp_id=$1 AND stage='league' UNION SELECT DISTINCT away FROM matches WHERE comp_id=$1 AND stage='league'",[comp.id])).map(x=>x.id);
   const ms=await q("SELECT * FROM matches WHERE comp_id=$1 AND stage='league'",[comp.id]);
-  const rows=E.standings(ms,ids,id=>club(id).name,await penMap(pool,room.id),opts);
+  const pen=comp.kind==='league'?await penMap(pool,room.id):undefined;
+  const rows=E.standings(ms,ids,id=>club(id).name,pen,opts);
   s.json({comp,rows,view:['home','away','turno1','turno2'].includes(view)?view:'geral',meta:{league_rounds:lr,turno1_end:t1,turno1:`1–${t1}`,turno2:`${t1+1}–${lr}`}});}));
 
  app.get('/api/rooms/:code/comp/:id/fixtures',auth,wrap(async(r,s)=>{const room=await member(r);const [comp]=await q('SELECT * FROM competitions WHERE id=$1 AND room_id=$2',[r.params.id,room.id]);if(!comp)throw fail('Competição não encontrada',404);
