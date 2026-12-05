@@ -300,10 +300,16 @@ function xiPitchHTML(sl,st,kit){kit=kit||KITFB;
 
 async function zEscalacao(){if(!await need('escalacao'))return;if(!OV.me.club_id){app.innerHTML=noClub();return}
  const [l,s]=await Promise.all([get(R()+'/lineup'),get(R()+'/zc/signings')]);const signed=new Set(s.in.map(x=>x.player_id));
- XI={l,f:l.formation,ids:l.placed.map(x=>x.id),signed,need:s.meta.need,tac:{...l.tactics},tk:{...l.takers},sel:null,q:'',pos:'',by:new Map(l.squad.map(p=>[p.id,p]))};drawXI();}
+ XI={l,f:l.formation,ids:l.placed.map(x=>x.id),signed,need:s.meta.need,tac:{...l.tactics},tk:{...l.takers},sel:null,q:'',pos:'',by:new Map(l.squad.map(p=>[p.id,p]))};drawXI();
+ // Robson 05/12: atualiza sozinho quando a sala muda (jogo, evolução, transferência) sem perder a escalação que está sendo montada
+ clearInterval(window._xiT);let ver=null;window._xiT=setInterval(async()=>{if(location.hash!=='#/escalacao')return clearInterval(window._xiT);try{const rm=await get(R());if(ver==null){ver=rm.version;return;}if(rm.version===ver)return;ver=rm.version;
+  const n=await get(R()+'/lineup');if(!XI||!XI.ids.every(id=>n.squad.some(p=>p.id===id)))return zEscalacao();XI.l.squad=n.squad;XI.by=new Map(n.squad.map(p=>[p.id,p]));drawXI();}catch(e){}},6000);}
 function zTk(){const ids=new Set(XI.ids);const st=XI.ids.map(id=>XI.by.get(id)).filter(Boolean);for(const k of ['fk','ck','pk','cap'])if(!ids.has(+XI.tk[k])){const s=k==='cap'?[...st].sort((a,b)=>b.age*1.5+b.overall-(a.age*1.5+a.overall)):[...st].filter(p=>p.primary_position!=='GOL').sort((a,b)=>b.overall-a.overall);XI.tk[k]=s[0]?.id;}}
 function drawXI(){const {l,signed,need}=XI;zTk();const sl=l.slots[XI.f];const st=XI.ids.map(id=>XI.by.get(id));const stS=new Set(XI.ids);
  const n=st.filter(p=>p&&signed.has(p.id)).length;const ovr=Math.round(st.reduce((a,p)=>a+(p?.overall||0),0)/11);
+ // Robson 05/12: over por setor = média do over ATUAL dos titulares de cada setor (evolução, transferência e troca de titular entram sozinhos)
+ const so={GK:[],DEF:[],MID:[],ATT:[]};sl.forEach((s,i)=>{const p=st[i];if(p&&so[SECP[s[0]]])so[SECP[s[0]]].push(+p.overall||0);});
+ const sov=k=>{const a=so[k];return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1).replace('.',','):'–';};
  const sf={DEF:[],MID:[],ATT:[]};sl.forEach((s,i)=>{const p=st[i];if(p&&sf[SECP[s[0]]])sf[SECP[s[0]]].push(zFit(p,s[0]));});
  const ind=k=>{const a=sf[k],v=a.length?a.reduce((x,y)=>x+y,0)/a.length:1;const ok=a.every(f=>f>=.97);return `<div class="xind ${ok?'ok':'no'}"><span>${{DEF:'Defesa',MID:'Meio',ATT:'Ataque'}[k]}</span><b>${ok?'✓ Na posição':'⚠ Fora de posição −'+Math.round((1-v)*100)+'%'}</b></div>`;};
  const bench=l.squad.filter(p=>!stS.has(p.id)).filter(p=>(!XI.q||p.name.toLowerCase().includes(XI.q.toLowerCase()))&&(!XI.pos||p.primary_position===XI.pos||(p.positions||[]).includes(XI.pos)));
@@ -315,6 +321,7 @@ function drawXI(){const {l,signed,need}=XI;zTk();const sl=l.slots[XI.f];const st
  const cr=myClub();
  app.innerHTML=`<div class="hero xhero"><div class="xtop">${badge(cr.name)}<div style="flex:1;min-width:0"><div class="kick">Escalação</div><h1 style="margin:0">${esc(cr.name)}</h1><div class="sub" style="margin:2px 0 0">${l.custom?'Escalação personalizada':'Auto-escalação'} · OVR ${ovr}</div></div><div class="xovr"><small>OVR</small>${ovr}</div></div>
   <div class="xinds">${ind('DEF')}${ind('MID')}${ind('ATT')}</div>
+  <div class="sub" id="xovs" style="margin:6px 0"><b>Over por setor:</b> Goleiro ${sov('GK')} · Defesa ${sov('DEF')} · Meio ${sov('MID')} · Ataque ${sov('ATT')}</div>
   <p style="margin:8px 0">Meta do onze: <b class="${n>=need?'ok':'no'}">${n}/${need} contratados no XI</b></p>
   <label class="sub" style="display:block;margin:0 0 4px">Formação</label><div class="xactions"><select id="xf" onchange="zForm(this.value)">${l.formations.map(f=>`<option ${f===XI.f?'selected':''}>${f}</option>`).join('')}</select><button class="btn" onclick="zXI(0)">Salvar escalação e táticas</button><button class="btn sec" onclick="zXI(1)">Escalação automática</button><a class="btn sec" href="#/escalacao/numeros">Mudar número</a></div></div>
  ${xiPitchHTML(sl,st,kitOf(l))}

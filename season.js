@@ -266,8 +266,11 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
 
  app.get('/api/rooms/:code/match/:id',auth,wrap(async(r,s)=>{const room=await member(r);const [m]=await q('SELECT m.* FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE m.id=$1 AND c.room_id=$2',[r.params.id,room.id]);if(!m)throw fail('Jogo não encontrado',404);
   const out={...m,home_name:club(m.home).name,away_name:club(m.away).name,stage_name:E.STAGE_NAMES[m.stage]};
-  if(!m.played){const side=async cid=>S.teamStrength(await xiFor(pool,room.id,cid));
-   out.strength={home:await side(m.home),away:await side(m.away)};out.strength_live=true;}
+  if(!m.played){const TT=require('./tactics');const side=async cid=>S.teamStrength(await xiFor(pool,room.id,cid));
+   const sideO=async cid=>{const x=await xiFor(pool,room.id,cid);return S.ovrOfLineup(TT.lineup(x.xi,x.formation,x.slotted));};
+   out.strength={home:await side(m.home),away:await side(m.away)};out.strength_live=true;
+   out.ovr_sector={home:await sideO(m.home),away:await sideO(m.away)};}
+  else if(m.details?.ovr_sector)out.ovr_sector=m.details.ovr_sector;
   s.json(out);}));
 
  app.get('/api/rooms/:code/comp/:id/bracket',auth,wrap(async(r,s)=>{const room=await member(r);const [comp]=await q('SELECT * FROM competitions WHERE id=$1 AND room_id=$2',[r.params.id,room.id]);if(!comp)throw fail('Competição não encontrada',404);
@@ -303,7 +306,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   const kitd=await KIT.enrich(q,room.id,me.club_id,clubName,sq);
   let evo={};try{const ev=await q('SELECT player_id,ovr_start,overall FROM room_players WHERE room_id=$1 AND player_id=ANY($2::int[])',[room.id,sq.map(p=>p.id)]);
    for(const row of ev){if(row.ovr_start!=null&&+row.overall>+row.ovr_start)evo[row.player_id]={dir:1,from:+row.ovr_start,overall:+row.overall};}}catch(e){}
-  s.json({formations:Object.keys(S.FORMATIONS),slots:TT.FORMS,tac_catalog:TT.TAC,formation:x.formation,custom:x.custom,tactics:x.tactics||TT.DEF_TAC,takers:TT.takers(x.xi,x.takers||{}),starters:lu.map(z=>z.p.id),placed:lu.map(z=>({id:z.p.id,slot:z.slot,x:z.x,y:z.y,fit:+z.fit.toFixed(2)})),sector_fit:TT.sectorFit(lu),strength:S.teamStrength(x),
+  s.json({formations:Object.keys(S.FORMATIONS),slots:TT.FORMS,tac_catalog:TT.TAC,formation:x.formation,custom:x.custom,tactics:x.tactics||TT.DEF_TAC,takers:TT.takers(x.xi,x.takers||{}),starters:lu.map(z=>z.p.id),placed:lu.map(z=>({id:z.p.id,slot:z.slot,x:z.x,y:z.y,fit:+z.fit.toFixed(2)})),sector_fit:TT.sectorFit(lu),strength:S.teamStrength(x),ovr_sector:S.ovrOfLineup(lu),version:room.version,
    kit:kitd.kit,
    squad:sq.map(p=>({id:p.id,name:p.name,primary_position:p.primary_position,positions:p.positions||[],overall:p.overall,potential:p.potential,age:p.age,market_value:p.market_value,sector:S.sec(p),shielded:!!p.shielded,listed:!!p.listed,virtual:!!p.virtual,number:kitd.numbers[p.id]||null,evo:evo[p.id]||null})).sort((a,b)=>b.overall-a.overall)});}));
  app.post('/api/rooms/:code/lineup',auth,wrap(async(r,s)=>{const room=await member(r);app.locals.zcOvCacheClear?.(room.id);const [me]=await q('SELECT club_id FROM room_managers WHERE room_id=$1 AND user_id=$2',[room.id,r.user.id]);if(!me.club_id)throw fail('Escolha um clube');
@@ -433,7 +436,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
      }
      const rz=resenha(m,res,{hn:club(m.home).name,an:club(m.away).name,stage:(E.STAGE_NAMES[m.stage]||m.stage)+(m.leg?` (${m.leg===1?'ida':m.leg===2?'volta':'jogo único'})`:` – rodada ${m.round}`),agg:tie?.agg,pens:tie?.pens,rankH:m.stage==='league'&&prev.length?rank.get(m.home):null,rankA:m.stage==='league'&&prev.length?rank.get(m.away):null});
      if(tie){await c.query('UPDATE matches SET winner=$2,pens=$3 WHERE id=$1',[m.id,tie.winner,tie.pens]);if(m.stage==='final'){await c.query('UPDATE competitions SET champion=$2 WHERE id=$1',[t.comp.id,tie.winner]);out.push({info:`🏆 ${club(tie.winner).name} é campeão da ${t.comp.name}!`});}}
-     const MI=require('./matchinfo').matchInfo(m,res,club(m.home).name,club(m.away).name);const details={rv:2,resenha:rz,team_stats:MI.stats,lances:MI.lances,xg:res.xg,strength:res.strength,events:res.events,ratings:res.ratings,pstats:res.pstats,motm:res.motm,subs:res.subs,lineups:res.lineups,formation:{home:H.formation,away:A.formation},tac:res.tac,fx:res.fx,form:{home:H.form,away:A.form}};
+     const MI=require('./matchinfo').matchInfo(m,res,club(m.home).name,club(m.away).name);const details={rv:2,resenha:rz,team_stats:MI.stats,lances:MI.lances,xg:res.xg,strength:res.strength,ovr_sector:res.ovr,events:res.events,ratings:res.ratings,pstats:res.pstats,motm:res.motm,subs:res.subs,lineups:res.lineups,formation:{home:H.formation,away:A.formation},tac:res.tac,fx:res.fx,form:{home:H.form,away:A.form}};
      await c.query('UPDATE matches SET hg=$2,ag=$3,played=true,details=$4 WHERE id=$1',[m.id,res.hg,res.ag,details]);
      const pl=res.appeared||[...H.xi.map(p=>[p,m.home]),...A.xi.map(p=>[p,m.away])];
      await c.query(`INSERT INTO player_stats(comp_id,player_id,club_id,apps,goals,assists,rating_sum) SELECT $1,* FROM unnest($2::int[],$3::int[],$4::int[],$5::int[],$6::int[],$7::real[]) ON CONFLICT(comp_id,player_id) DO UPDATE SET apps=player_stats.apps+1,goals=player_stats.goals+EXCLUDED.goals,assists=player_stats.assists+EXCLUDED.assists,rating_sum=player_stats.rating_sum+EXCLUDED.rating_sum,club_id=EXCLUDED.club_id`,

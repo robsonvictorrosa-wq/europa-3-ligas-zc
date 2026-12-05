@@ -19,6 +19,12 @@ function strength(xi){const by=s=>xi.filter(p=>sec(p)===s);const fb=(arr,alt)=>a
   ATT:avg(fb(by('ATT'),xi).map(p=>0.5*st(p,'shooting')+0.25*st(p,'pace')+0.25*st(p,'dribbling')))};}
 // Evolução (Robson 21/11): escala os atributos na proporção overall atual / overall de importação.
 // O MOTOR usa isto (playMatch alinha XI e banco na entrada); a exibição usa a mesma função (teamStrength).
+// Over por setor (Robson 05/12): média do OVER atual dos titulares por vaga (Goleiro, Defesa, Meio, Ataque) e do XI todo.
+// Calculado na hora a partir do over de cada jogador (evolução, override, transferência e escalação entram sozinhos).
+function sectorOvr(list){const a={GK:[],DEF:[],MID:[],ATT:[]};for(const x of list||[]){const k=SECTOR[x.pos];const o=+x.ovr;if(k&&o>0)a[k].push(o);}
+ const m=v=>v.length?Math.round(v.reduce((s,y)=>s+y,0)/v.length*10)/10:null;
+ return {GK:m(a.GK),DEF:m(a.DEF),MID:m(a.MID),ATT:m(a.ATT),ALL:m([].concat(a.GK,a.DEF,a.MID,a.ATT))};}
+const ovrOfLineup=lu=>sectorOvr((lu||[]).filter(z=>z&&z.p).map(z=>({pos:z.slot,ovr:z.p.overall})));
 function alignStats(p){if(!p)return p;const base=+p.base_overall||0,cur=+p.overall||0;if(!p.stats||!base||!cur||cur===base)return p;
  const m=cur/base,st={};for(const k in p.stats)st[k]=Math.max(1,Math.min(99,Math.round((+p.stats[k]||0)*m)));
  return {...p,stats:st};}
@@ -108,11 +114,11 @@ function playMatch(H,A,r=Math.random){ // H/A = {club_id,xi,bench?,form,alt?}
  const lu=T=>[...T.xi.map(p=>({id:p.id,name:p.name,pos:p.primary_position,...(S0[p.id].out<90?{out:S0[p.id].out}:{})})),...subs[T.club_id].map(s=>({id:s.inn.id,name:s.inn.name,pos:s.inn.primary_position,sub:true,in:s.min}))];
  const appeared=[...all(H).map(p=>[p,H.club_id]),...all(A).map(p=>[p,A.club_id])];
  const tac=P=>({formation:P.f,tactics:P.tac,label:TT.label(P.tac),fit:P.fit,takers:P.tk,slots:P.lu.map(x=>({id:x.p.id,slot:x.slot,fit:+x.fit.toFixed(2)}))});
- return {tac:{home:tac(PH),away:tac(PA)},fx:{home:eH,away:eA},altitude:AD?Math.round(AD*1000)+1000:0,hg,ag,xg:[+xH.toFixed(2),+xA.toFixed(2)],strength:{home:sH,away:sA},events,ratings,pstats,motm,goalsBy:pr,appeared,
+ return {tac:{home:tac(PH),away:tac(PA)},fx:{home:eH,away:eA},altitude:AD?Math.round(AD*1000)+1000:0,hg,ag,xg:[+xH.toFixed(2),+xA.toFixed(2)],strength:{home:sH,away:sA},ovr:{home:ovrOfLineup(PH.lu),away:ovrOfLineup(PA.lu)},events,ratings,pstats,motm,goalsBy:pr,appeared,
   subs:{home:subs[H.club_id].map(({min,out,in:i})=>({min,out,in:i})),away:subs[A.club_id].map(({min,out,in:i})=>({min,out,in:i}))},
   lineups:{home:lu(H),away:lu(A)}};}
 // Turno e returno (método do círculo)
 function schedule(ids,r=Math.random){const t=[...ids];for(let i=t.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[t[i],t[j]]=[t[j],t[i]];}if(t.length%2)t.push(null);
  const n=t.length,rounds=[];let arr=[...t];for(let k=0;k<n-1;k++){const m=[];for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];if(a!=null&&b!=null)m.push(k%2&&i===0?[b,a]:[a,b]);}rounds.push(m);arr=[arr[0],arr[n-1],...arr.slice(1,n-1)];}
  return rounds.concat(rounds.map(m=>m.map(([a,b])=>[b,a])));}
-module.exports={OVR,HOME_ADV,BASE,FORMATIONS,autoXI,strength,alignStats,strengthLive,teamStrength,applyShape,expected,playMatch,schedule,sec};
+module.exports={OVR,HOME_ADV,BASE,FORMATIONS,autoXI,strength,alignStats,strengthLive,teamStrength,sectorOvr,ovrOfLineup,applyShape,expected,playMatch,schedule,sec};

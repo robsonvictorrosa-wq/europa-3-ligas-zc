@@ -30,20 +30,51 @@ const U0=()=>require('better-sqlite3')(__dirname+'/data/game.db',{readonly:true}
 async function ensureRows(db,room,ids,bq){const have=new Set((await db.query('SELECT player_id FROM room_players WHERE room_id=$1 AND player_id=ANY($2::int[])',[room.id,ids])).rows.map(x=>x.player_id));
  const miss=ids.filter(i=>!have.has(i)).map(i=>[i,bq.get(i)]).filter(x=>x[1]&&x[1].club_id);
  if(miss.length)await db.query('INSERT INTO room_players(room_id,player_id,club_id) SELECT $1,u.p,u.c FROM unnest($2::int[],$3::int[]) u(p,c) ON CONFLICT DO NOTHING',[room.id,miss.map(x=>x[0]),miss.map(x=>x[1].club_id)]);}
-async function afterRound(db,room,comp){
- const ms=(await db.query('SELECT details FROM matches WHERE comp_id=$1 AND round=$2 AND played',[comp.id,comp.current_round])).rows;
- const rt=new Map();for(const m of ms)for(const [id,v] of Object.entries(m.details?.ratings||{}))if(+id>0&&v!=null)rt.set(+id,+v);
- if(!rt.size)return [];const ids=[...rt.keys()];
- const U=U0();const bq=U.prepare('SELECT club_id,overall,potential,age,primary_position FROM players WHERE id=?');
- await ensureRows(db,room,ids,bq);
- const ps=(await db.query('SELECT p.player_id,p.overall,p.potential,p.age,p.evo_acc,p.ovr_start,s.apps,s.rating_sum FROM room_players p LEFT JOIN player_stats s ON s.comp_id=$2 AND s.player_id=p.player_id WHERE p.room_id=$1 AND p.player_id=ANY($3::int[])',[room.id,comp.id,ids])).rows;
- for(const p of ps){const b=bq.get(p.player_id)||{};p.pos=b.primary_position;for(const k of ['overall','potential','age'])if(!(+p[k]>0))p[k]=b[k];}U.close();
- const up=[];
- for(const p of ps){if(!(+p.overall>0))continue;let media=p.apps?p.rating_sum/p.apps:null;const wm=await wingMedia(db,comp.id,p.player_id,p.pos);if(wm!=null)media=wm;const r=step(p,+p.overall,+p.evo_acc||0,rt.get(p.player_id),media);
-  const mv=r.ov!==+p.overall?VAL({...p,overall:r.ov}):null;
-  await db.query('UPDATE room_players SET evo_acc=$3,ovr_start=COALESCE(ovr_start,$4),overall=$5,market_value=COALESCE($6,market_value) WHERE room_id=$1 AND player_id=$2',[room.id,p.player_id,r.acc,+p.overall,r.ov,mv]);
-  if(r.ov>+p.overall)up.push(p.player_id);}
- return up.length?[{info:`📈 ${up.length} jogador(es) evoluíram nesta rodada.`}]:[];}
+// Robson 05/12: a evolução agora é por JOGO (matches.evo_done), não por "rodada atual".
+// Antes o gancho recebia comp.id=null e não achava nenhum jogo, então ninguém evoluía. Agora processa TODO jogo disputado
+// da sala que ainda não evoluiu (qualquer competição), em ordem, e marca evo_done=true: idempotente (nunca conta o mesmo jogo duas vezes).
+const BD=require('./birth');
+async function mediasOf(db,room,ids){const rs=(await db.query("SELECT s.player_id,SUM(s.apps)::int apps,SUM(s.rating_sum)::float8 rs FROM player_stats s JOIN competitions c ON c.id=s.comp_id WHERE c.room_id=$1 AND c.season=(SELECT season FROM rooms WHERE id=$1) AND s.player_id=ANY($2::int[]) GROUP BY s.player_id",[room.id,ids])).rows;
+ return new Map(rs.map(x=>[x.player_id,x.apps?x.rs/x.apps:null]));}
+async function wingMediaRoom(db,room,pid,pos){if(!WINGP.has(pos)||+pid===95000265)return null;
+ const rs=(await db.query("SELECT (m.details->'ratings'->>$2::text)::real n,m.details->'pstats'->$2::text ps,m.details->>'rv' rv FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=(SELECT season FROM rooms WHERE id=$1) AND m.played AND m.details->'ratings' ? $2::text",[room.id,String(pid)])).rows;
+ if(!rs.length)return null;let t=0;for(const x of rs)t+=evoNota(x.n,x.ps,pos,x.rv);return t/rs.length;}
+// devolve {jogos, jogadores, subiram:[{id,de,para}]}; roda dentro da transação do chamador
+async function processPending(db,room,rnd=Math.random){
+ await db.query("UPDATE matches m SET evo_done=true FROM competitions c WHERE c.id=m.comp_id AND c.room_id=$1 AND m.played AND NOT m.evo_done AND NOT (COALESCE(m.details,'{}'::jsonb) ? 'ratings')",[room.id]);
+ const ms=(await db.query("SELECT m.id,m.comp_id,m.details->'ratings' rt,m.details->'pstats' ps,m.details->>'rv' rv FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND m.played AND NOT m.evo_done AND m.details ? 'ratings' ORDER BY m.id",[room.id])).rows;
+ if(!ms.length)return {jogos:0,jogadores:0,subiram:[]};
+ const ids=[...new Set(ms.flatMap(m=>Object.keys(m.rt||{}).map(Number).filter(i=>i>0)))];
+ const U=U0();let out;
+ try{const bq=U.prepare('SELECT club_id,overall,potential,age,primary_position,is_legend FROM players WHERE id=?');BD.load(U);
+  await ensureRows(db,room,ids,bq);
+  const rows=(await db.query('SELECT player_id,overall,potential,age,evo_acc,ovr_start FROM room_players WHERE room_id=$1 AND player_id=ANY($2::int[])',[room.id,ids])).rows;
+  const media=await mediasOf(db,room,ids);const S=new Map();
+  for(const r of rows){const b=bq.get(r.player_id)||{};const p={id:r.player_id,overall:r.overall,potential:r.potential,age:r.age,primary_position:b.primary_position,is_legend:b.is_legend};
+   for(const k of ['overall','potential','age'])if(!(+p[k]>0))p[k]=b[k];const ba=BD.ageOf(r.player_id);if(ba!=null)p.age=ba;
+   if(!(+p.overall>0))continue;
+   let md=media.get(r.player_id);const wm=await wingMediaRoom(db,room,r.player_id,p.primary_position);if(wm!=null)md=wm;
+   S.set(r.player_id,{p,ov:+p.overall,ov0:+p.overall,acc:+r.evo_acc||0,md,n:0});}
+  for(const m of ms)for(const [id,v] of Object.entries(m.rt||{})){const st=S.get(+id);if(!st||v==null||!(+id>0))continue;
+   const nota=evoNota(+v,(m.ps||{})[id],st.p.primary_position,m.rv);const r=step(st.p,st.ov,st.acc,nota,st.md??nota,rnd);st.ov=r.ov;st.acc=r.acc;st.n++;}
+  const subiram=[];
+  for(const [id,st] of S){if(!st.n)continue;const mv=st.ov!==st.ov0?VAL({...st.p,overall:st.ov}):null;
+   await db.query('UPDATE room_players SET evo_acc=$3,ovr_start=COALESCE(ovr_start,$4),overall=$5,market_value=COALESCE($6,market_value) WHERE room_id=$1 AND player_id=$2',[room.id,id,st.acc,st.ov0,st.ov,mv]);
+   if(st.ov>st.ov0)subiram.push({id,de:st.ov0,para:st.ov});}
+  await db.query('UPDATE matches SET evo_done=true WHERE id=ANY($1::int[])',[ms.map(m=>m.id)]);
+  out={jogos:ms.length,jogadores:[...S.values()].filter(x=>x.n).length,subiram};
+ }finally{U.close();}
+ return out;}
+async function afterRound(db,room){const r=await processPending(db,room);
+ return r.subiram.length?[{info:`📈 ${r.subiram.length} jogador(es) evoluíram nesta rodada.`}]:[];}
+// Boot / manutenção: aplica a evolução dos jogos que ficaram sem evoluir (ex.: rodada 1). Transação própria; sobe a versão da sala.
+async function catchUp(pool,roomCode='LIGA',log=console.log){const c=await pool.connect();
+ try{await c.query('BEGIN');const room=(await c.query('SELECT * FROM rooms WHERE code=$1',[roomCode])).rows[0];if(!room){await c.query('ROLLBACK');return null;}
+  const r=await processPending(c,room);
+  if(r.jogos){await c.query('UPDATE rooms SET version=version+1 WHERE id=$1',[room.id]);
+   await c.query('INSERT INTO room_events(room_id,text) VALUES($1,$2)',[room.id,`📈 Evolução aplicada em ${r.jogos} jogos pendentes: ${r.subiram.length} jogador(es) subiram de over.`]);}
+  await c.query('COMMIT');log('EVOCATCHUP OK',JSON.stringify({jogos:r.jogos,jogadores:r.jogadores,subiram:r.subiram.length}));return r;}
+ catch(e){await c.query('ROLLBACK').catch(()=>{});log('EVOCATCHUP erro',e.message);return null;}finally{c.release();}}
 // RNG determinístico (replay idempotente)
 const seeded=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 // Robson 04/11: recalcula a evolução de todos desde a rodada 1 com as regras novas (uma vez por VERSION).
@@ -86,6 +117,6 @@ async function replayWings(pool,compName){await pool.query('CREATE TABLE IF NOT 
     n++;if(fin>cur)up++;}}
   U.close();await c.query('INSERT INTO lib_migrations(name) VALUES($1)',[WVERSION]);await c.query('COMMIT');console.log('EVOPONTAS OK',JSON.stringify({pontas:n,subiram:up}));}
  catch(e){await c.query('ROLLBACK');console.log('EVOPONTAS erro',e.message);}finally{c.release();}}
-module.exports={evoNota,replayWings,frozen:noEvo,applyOverall:VAL.capOverall,enabled:true,base,ageF,gapF,gain,step,maxOv,replay,VERSION,
+module.exports={evoNota,replayWings,processPending,catchUp,frozen:noEvo,applyOverall:VAL.capOverall,enabled:true,base,ageF,gapF,gain,step,maxOv,replay,VERSION,
  description:'Evolução natural, jogo a jogo, pela MÉDIA de nota na temporada. Jovem (até 21) longe do potencial sobe +1 em: ~10–11 jogos com média 6,00–6,35; ~7–8 com 6,35–6,75; ~5–6 com 6,75–7,25; ~3–4 com 7,25+. Abaixo de 6,00 não evolui. Mais velho demora mais (24–25 ~1,25x, 26–27 ~1,5x, 30–31 ~2x); 33+ não evolui. Variação aleatória de ±40% por jogo. Só na fase Excelente (7,25+) pode passar 1 do potencial, e esse ponto extra leva 3x mais. Ninguém perde over.',
  afterRound};

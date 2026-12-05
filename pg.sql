@@ -23,6 +23,8 @@ ALTER TABLE room_players ADD COLUMN IF NOT EXISTS loan_from INT;
 ALTER TABLE room_players ADD COLUMN IF NOT EXISTS role TEXT;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS window_override TEXT;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS prize_paid BOOLEAN;
+-- Robson 05/12: evolução por jogo (idempotente): cada jogo disputado evolui os jogadores uma única vez
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS evo_done BOOLEAN NOT NULL DEFAULT false;
 UPDATE matches SET prize_paid=true WHERE played AND prize_paid IS NULL;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS prize_home BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS prize_away BIGINT NOT NULL DEFAULT 0;

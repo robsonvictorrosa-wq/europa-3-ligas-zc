@@ -71,9 +71,10 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   s.json(out.length===1?out[0]:out);}));
 
  app.get('/api/rooms/:code/zc/evolucao',auth,wrap(async(r,s)=>{const room=await member(r);const [m]=await q('SELECT club_id FROM room_managers WHERE room_id=$1 AND user_id=$2',[room.id,r.user.id]);if(!m?.club_id)return s.json({players:[]});
-  const comp=await comp0(pool,room);const sq=await R.squad(pool,room.id,m.club_id);const ids=sq.map(p=>p.id);
+  const sq=await R.squad(pool,room.id,m.club_id);const ids=sq.map(p=>p.id);
   const ev=new Map((await q('SELECT player_id,evo_acc,ovr_start FROM room_players WHERE room_id=$1 AND player_id=ANY($2::int[])',[room.id,ids])).map(x=>[x.player_id,x]));
-  const ps=comp?new Map((await q('SELECT player_id,apps,rating_sum FROM player_stats WHERE comp_id=$1 AND player_id=ANY($2::int[])',[comp.id,ids])).map(x=>[x.player_id,x])):new Map();
+  // Robson 05/12: média e jogos somando TODAS as competições da temporada (liga + copa + Europa), não só a primeira
+  const ps=new Map((await q('SELECT s.player_id,SUM(s.apps)::int apps,SUM(s.rating_sum)::float8 rating_sum FROM player_stats s JOIN competitions c ON c.id=s.comp_id WHERE c.room_id=$1 AND c.season=$2 AND s.player_id=ANY($3::int[]) GROUP BY s.player_id',[room.id,room.season,ids])).map(x=>[x.player_id,x]));
   const tier=a=>a==null?null:a<6?'Ruim':a<6.35?'Mediano':a<6.75?'Bom':a<7.25?'Muito bom':'Excelente';
   const players=sq.map(p=>{const e=ev.get(p.id)||{},st=ps.get(p.id);const avg=st?.apps?+(st.rating_sum/st.apps).toFixed(2):null;const ovr=+p.overall||0,pot=+p.potential||ovr;
    const why=EVO.frozen(p)?'33 anos ou mais: não evolui':ovr>=pot+1?'No limite (potencial +1)':ovr>=pot&&!(avg>=7.25)?'No potencial: só passa +1 na fase Excelente (7,25+)':null;
@@ -514,6 +515,15 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  // Versão 50: ajuste fixo do Hugo Bueno no Santos (FIXHUGO, débito de 25,5 mi) removido por decisão do Robson (22/11): resultado do leilão antigo não conta.
  const step=async(n,f)=>{global.__act='fix '+n;const t0=Date.now();console.log('BOOTFIX início',n);try{await Promise.race([Promise.resolve().then(f),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout 60s')),60000))]);console.log('BOOTFIX fim',n,(Date.now()-t0)+'ms');}catch(e){console.log('BOOTFIX erro',n,e.message);}global.__act='idle';};
  setTimeout(async()=>{await step('koFormato()',async()=>{console.log('KOFORMATO skip (Europa 3 Ligas)');});await step('ovrZero()',async()=>{const r=await pool.query('UPDATE room_players SET overall=CASE WHEN overall<=0 THEN NULL ELSE overall END,ovr_start=CASE WHEN ovr_start<=0 THEN NULL ELSE ovr_start END WHERE overall<=0 OR ovr_start<=0');console.log('FIXOVR0',JSON.stringify({restaurados:r.rowCount}));});/* Versão 50 clubes: correções de ESTADO da sala antiga (moveLot kaiki/talisca, suspendLots, unsuspend Jair/Marcos Leonardo, taliscaLog, savinho90, assignLot x7, zeroOffers, auditMoney, cancelAll2209, clearCooldowns, auditSwaps, hugoBueno) desativadas: dependem de ids de lote/lances/propostas do banco original. Ver README. */console.log('BOOTFIX todos concluídos');},15000);
+ // Robson 05/12: over por setor dos jogos já disputados (antes da evolução do jogo contar) e evolução dos jogos pendentes (rodada 1). Idempotente: só o que falta.
+ setTimeout(()=>step('evoCatchUp()',async()=>{const SIM=require('./sim');const room=(await pool.query("SELECT id FROM rooms WHERE code='LIGA'")).rows[0];if(!room)return;
+  const ms=(await pool.query("SELECT m.id,m.details->'lineups' lu FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND m.played AND m.details ? 'lineups' AND NOT (m.details ? 'ovr_sector')",[room.id])).rows;
+  if(ms.length){const side=x=>(x||[]).filter(y=>!y.sub);const ids=[...new Set(ms.flatMap(m=>[...side(m.lu.home),...side(m.lu.away)].map(y=>y.id)))];
+   const ov=new Map((await pool.query('SELECT player_id,COALESCE(ovr_start,overall) o FROM room_players WHERE room_id=$1 AND player_id=ANY($2::int[]) AND COALESCE(ovr_start,overall)>0',[room.id,ids])).rows.map(x=>[x.player_id,+x.o]));
+   const o=y=>ov.get(y.id)??R.P.get(y.id)?.overall;
+   for(const m of ms){const v={home:SIM.sectorOvr(side(m.lu.home).map(y=>({pos:y.pos,ovr:o(y)}))),away:SIM.sectorOvr(side(m.lu.away).map(y=>({pos:y.pos,ovr:o(y)})))};await pool.query("UPDATE matches SET details=jsonb_set(details,'{ovr_sector}',$2::jsonb) WHERE id=$1",[m.id,JSON.stringify(v)]);}
+   console.log('OVRSETOR backfill',ms.length,'jogos');}
+  await EVO.catchUp(pool,'LIGA');}),25000);
  // Robson 04/11: replay da evolução com as regras novas (uma vez por versão; log EVOREPLAY)
  setTimeout(()=>step('evoReplay()',()=>EVO.replay(pool,L.CFG.NAME)),20000);
  // Robson 05/11: evolução justa dos pontas nas rodadas já jogadas (uma vez; log EVOPONTAS). Notas exibidas não mudam.

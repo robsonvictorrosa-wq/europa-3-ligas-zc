@@ -110,3 +110,10 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - **04/12/2026:** Lamine Yamal (id 277643, FC Barcelona) passa a ter também a posição ATA, além de PD e MD. Over 90 e potencial 95 se mantêm.
 
 - **05/12/2026:** o Trossard, que o Málaga tinha comprado do Leeds por € 140 mi, tinha sido mandado de volta a Sem clube por um erro no seed da subida. Ele volta ao Málaga, sem novo custo, com o Emerson Sheik no elenco, e entra no XI no lugar do Gerard Moreno (PE). O seed não relibera mais quem já voltou por transferência de mercado.
+
+## 05/12/2026 – Evolução por jogo e Over por setor (Robson)
+- **Bug da evolução:** o gancho pós-rodada recebia `comp.id=null` e não achava nenhum jogo; a rodada 1 não evoluiu ninguém. Agora `evolution.js` processa **todo jogo disputado ainda sem evolução** da sala (`matches.evo_done`), em qualquer competição (liga, copa, Champions, Europa League), e marca o jogo como feito: idempotente, nunca conta duas vezes.
+- Média de nota da evolução = temporada inteira somando todas as competições. 33+ anos e lendas não evoluem; regras de faixa/idade/potencial iguais às de antes.
+- No boot (25 s) `EVO.catchUp` aplica jogos pendentes uma vez (rodada 1), sobe a versão da sala e registra no feed. Antes dele, guarda o over por setor dos jogos já disputados (`details.ovr_sector`) com o over de antes da evolução.
+- **Over por setor** = média do over ATUAL dos 11 titulares por vaga (Goleiro, Defesa, Meio, Ataque) + geral. Antes a tela mostrava a "força do motor" (atributos), que não é over. Agora: Escalação (`zc.js`, atualiza sozinha pela versão da sala), jogo agendado (elenco atual) e jogo jogado (`details.ovr_sector`, over do dia do jogo). A força do motor continua, só como linha menor.
+- Aba Evolução soma jogos/nota de todas as competições (antes só a primeira).
