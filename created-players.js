@@ -161,12 +161,15 @@ async function applyRoomReleases(pool,uni,room){
     const [rp]=(await pool.query('SELECT * FROM room_players WHERE room_id=$1 AND player_id=$2',[room.id,r.player_id])).rows;
     const base=uni.prepare('SELECT club_id,wage,overall,potential,age,market_value,name FROM players WHERE id=?').get(r.player_id);
     const cur=rp&&rp.club_id!=null?+rp.club_id:(base&&base.club_id!=null?+base.club_id:null);
-    const last=(await pool.query(`SELECT id,to_club,kind,status FROM transfers WHERE room_id=$1 AND player_id=$2 AND status='ok' ORDER BY created_at DESC,id DESC LIMIT 1`,[room.id,r.player_id])).rows[0];
+    const last=(await pool.query(`SELECT id,from_club,to_club,kind,status FROM transfers WHERE room_id=$1 AND player_id=$2 AND status='ok' ORDER BY created_at DESC,id DESC LIMIT 1`,[room.id,r.player_id])).rows[0];
     if(cur!=null&&cur!==from&&cur!==free){
       continue;
     }
-    if(last&&+last.to_club!==from&&+last.to_club!==free){
-      continue;
+    // Só relibera se ainda não houve destino depois da liberação. Uma compra de volta ao clube de origem não pode ser desfeita no seed (Trossard/Málaga, 05/12/2026).
+    if(last){
+      const kind=r.kind||'liberação';
+      const stillReleased=last.kind===kind&&+last.to_club===free;
+      if(!stillReleased)continue;
     }
     const needMove=cur!==free||!rp||+rp.club_id!==free;
     if(needMove){

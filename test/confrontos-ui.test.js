@@ -61,5 +61,5 @@ assert.ok(cup[0].label.startsWith('Preliminar · ida'));
 assert.ok(cup.every(s=>!String(s.label).includes('undefined')));
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v34'/);
-console.log('ok: filtro da Central de confrontos, rótulos Rodada/Jornada sem undefined, cache e3-v34');
+assert.match(sw,/const V='e3-v35'/);
+console.log('ok: filtro da Central de confrontos, rótulos Rodada/Jornada sem undefined, cache e3-v35');

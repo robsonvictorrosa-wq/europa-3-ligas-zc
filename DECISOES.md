@@ -108,3 +108,5 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - **04/12/2026:** o RCD Espanyol (id 292) passa a ser tratado como os outros times sem técnico: verba 0, sem negociar, sem punição da meta de 6, escalação automática e jogando normalmente. Continua recebendo a premiação por jogo (vitória € 3 mi, empate € 2 mi).
 
 - **04/12/2026:** Lamine Yamal (id 277643, FC Barcelona) passa a ter também a posição ATA, além de PD e MD. Over 90 e potencial 95 se mantêm.
+
+- **05/12/2026:** o Trossard, que o Málaga tinha comprado do Leeds por € 140 mi, tinha sido mandado de volta a Sem clube por um erro no seed da subida. Ele volta ao Málaga, sem novo custo, com o Emerson Sheik no elenco, e entra no XI no lugar do Gerard Moreno (PE). O seed não relibera mais quem já voltou por transferência de mercado.
