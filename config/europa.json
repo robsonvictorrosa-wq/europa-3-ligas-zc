@@ -614,7 +614,7 @@
       "group": "hull_coventry"
     }
   ],
-  "_doc_player_overrides": "Ajustes pontuais aplicados no import (player-overrides.js): Neuer do Bologna com over 84 (02/12/2026) e Rayan do Chelsea também de PE.",
+  "_doc_player_overrides": "Ajustes pontuais aplicados no import (player-overrides.js): Neuer do Bologna com over 84 (02/12/2026), Rayan do Chelsea também de PE, Hugo Souza 81-83 e Lamine Yamal também de ATA (04/12/2026).",
   "player_overrides": [
     {
       "player_id": 167495,
@@ -633,6 +633,13 @@
       "name": "Hugo Souza",
       "overall": 81,
       "potential": 83
+    },
+    {
+      "player_id": 277643,
+      "name": "Lamine Yamal",
+      "add_positions": [
+        "ATA"
+      ]
     }
   ],
   "clubs": [

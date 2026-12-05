@@ -123,7 +123,7 @@ assert.match(extras,/created-players'\).seedRoom/);
 const src=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(src,/created-players/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v33'/);
+assert.match(sw,/const V='e3-v34'/);
 
 db.close();
-console.log('ok: 10 jogadores criados (incl. Emerson Sheik no Málaga no lugar do Trossard, que fica Sem Clube), seed não sobrescreve clube vendido, cache e3-v33');
+console.log('ok: 10 jogadores criados (incl. Emerson Sheik no Málaga no lugar do Trossard, que fica Sem Clube), seed não sobrescreve clube vendido, cache e3-v34');

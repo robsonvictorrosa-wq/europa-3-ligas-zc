@@ -65,5 +65,16 @@ assert.match(src,/player-overrides/);
 assert.ok(CF.player_overrides.some(o=>o.player_id===167495&&o.overall===84));
 assert.ok(CF.player_overrides.some(o=>o.player_id===83494&&o.add_positions.includes('PE')));
 
+const yamal=db.prepare('SELECT * FROM players WHERE id=277643').get();
+assert.strictEqual(yamal.name,'Lamine Yamal');
+assert.strictEqual(yamal.club_id,595);
+assert.strictEqual(yamal.primary_position,'PD');
+assert.deepStrictEqual(JSON.parse(yamal.positions),['PD','MD','ATA']);
+assert.strictEqual(yamal.overall,90);
+assert.strictEqual(yamal.potential,95);
+const yfit=TT.fit({primary_position:yamal.primary_position,positions:JSON.parse(yamal.positions)},'ATA');
+assert.strictEqual(yfit,1);
+assert.ok(CF.player_overrides.some(o=>o.player_id===277643&&o.add_positions.includes('ATA')));
+
 db.close();
-console.log('ok: Neuer 84, Hugo Souza 81-83 e Rayan com PE; atributos e valor recalculados');
+console.log('ok: Neuer 84, Hugo Souza 81-83, Rayan com PE e Yamal com ATA; atributos e valor recalculados');

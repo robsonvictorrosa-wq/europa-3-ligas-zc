@@ -233,7 +233,8 @@ for(const lg of LEAGUES){
 
 const PLAYER_OVERRIDES=[
   {player_id:167495,name:'Manuel Neuer',overall:84},
-  {player_id:83494,name:'Rayan',add_positions:['PE']}
+  {player_id:83494,name:'Rayan',add_positions:['PE']},
+  {player_id:277643,name:'Lamine Yamal',add_positions:['ATA']}
 ];
 const out={
   _doc:'Configuração do Europa 3 Ligas ZC. Elencos do FC27 limpo (data/fc27.json.gz) com as transferências iniciais do sorteio (29/11/2026; 12 devolvidos aos clubes de origem em 02/12/2026, dos times sem técnico). Nomes de exibição: Inter, Milan e Atalanta. 60 clubes: Premier League, La Liga e Serie A com 20 cada (Monza e Lecce entram em 02/12/2026). Over do clube: média dos 16 maiores overs após os reforços (desempate pelos 11). Verba por faixas fixas no ranking: 1–5 €0, 6–9 €100 mi, 10–13 €200 mi, 14–17 €300 mi, 18–21 €400 mi, 22–31 €500 mi, 32–35 €600 mi, 36–39 €700 mi, 40–43 €800 mi, 44–48 €900 mi, 49–60 €1 bi. Times sem técnico ficam com verba 0 na sala (se alguém assumir depois, a verba voltar ou não fica como decisão em aberto).',
@@ -257,7 +258,7 @@ const out={
   season1_europe:europe,
   removed_clubs:removed,
   initial_transfers:TRANSFERS,
-  _doc_player_overrides:'Ajustes pontuais aplicados no import (player-overrides.js): Neuer do Bologna com over 84 (02/12/2026) e Rayan do Chelsea também de PE.',
+  _doc_player_overrides:'Ajustes pontuais aplicados no import (player-overrides.js): Neuer do Bologna com over 84 (02/12/2026), Rayan do Chelsea também de PE, Hugo Souza 81-83 e Lamine Yamal também de ATA (04/12/2026).',
   player_overrides:PLAYER_OVERRIDES,
   clubs:after
 };
