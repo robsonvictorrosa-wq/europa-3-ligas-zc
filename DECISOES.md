@@ -117,3 +117,7 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - No boot (25 s) `EVO.catchUp` aplica jogos pendentes uma vez (rodada 1), sobe a versão da sala e registra no feed. Antes dele, guarda o over por setor dos jogos já disputados (`details.ovr_sector`) com o over de antes da evolução.
 - **Over por setor** = média do over ATUAL dos 11 titulares por vaga (Goleiro, Defesa, Meio, Ataque) + geral. Antes a tela mostrava a "força do motor" (atributos), que não é over. Agora: Escalação (`zc.js`, atualiza sozinha pela versão da sala), jogo agendado (elenco atual) e jogo jogado (`details.ovr_sector`, over do dia do jogo). A força do motor continua, só como linha menor.
 - Aba Evolução soma jogos/nota de todas as competições (antes só a primeira).
+
+## 05/12/2026 – Só o Over por setor na tela (Robson)
+- Depois do recarregar, o Over por setor ficou certo. A pedido ("deixa só o primeiro"), a linha "Força por setor / força no motor" sai de todas as telas (jogo agendado, jogo jogado, Escalação). O motor de simulação não muda; só some da interface.
+- O app recarrega sozinho quando entra uma versão nova do service worker (`pwa.js` + `skipWaiting`/`clients.claim` já existentes), para o iPhone não ficar na tela antiga. Cache e3-v37.

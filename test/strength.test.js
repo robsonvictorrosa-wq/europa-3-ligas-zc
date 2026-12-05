@@ -90,14 +90,12 @@ assert.match(season,/details=\{[\s\S]*strength:res\.strength/);
 assert.match(season,/strength:S\.teamStrength\(x\)/);
 
 const ui=fs.readFileSync(path.join(__dirname,'../public/season.js'),'utf8');
-assert.match(ui,/setorLinha=\(st,lab\)/);
 assert.match(ui,/if\(!m\.played\)/);
-assert.match(ui,/setorLinha\(d\.strength,'força no motor · neste jogo'\)/);
+assert.doesNotMatch(ui,/Força por setor|setorLinha/);
 assert.match(ui,/ovrLinha\(m\.ovr_sector\|\|d\.ovr_sector,'neste jogo'\)/);
-assert.match(ui,/setorLinha\(d\.strength\|\|m\.strength,'força no motor · elenco atual'\)/);
 assert.match(ui,/ovrLinha\(m\.ovr_sector,'elenco atual'\)/);
 assert.match(season,/ovr_sector:S\.ovrOfLineup\(lu\)/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v36'/);
+assert.match(sw,/const V='e3-v37'/);
 console.log('ok: motor usa overall atual (evolução)');

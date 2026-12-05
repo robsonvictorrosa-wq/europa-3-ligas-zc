@@ -1,4 +1,11 @@
-(()=>{if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));
+(()=>{if('serviceWorker'in navigator)addEventListener('load',()=>{
+ navigator.serviceWorker.register('/sw.js').then(reg=>{
+  // Robson 05/12: quando sai versão nova do app, o SW entra e a página recarrega sozinha (evita ficar na tela antiga no iPhone)
+  try{reg.update()}catch(e){}
+  setInterval(()=>{try{reg.update()}catch(e){}},5*60e3);
+ });
+ if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(sessionStorage._swReloaded)return;sessionStorage._swReloaded=1;location.reload();});
+});
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(standalone)return;
 const b=document.createElement('button');b.id='installBtn';b.textContent='📲 Instalar app';b.style.display='none';
 const tip=document.createElement('div');tip.id='iosTip';tip.style.display='none';

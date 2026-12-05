@@ -36,7 +36,7 @@ const fake={query:async()=>({rows:[...managed].map(club_id=>({club_id}))})};
   const extras=fs.readFileSync(path.join(__dirname,'../extras.js'),'utf8');
   assert.match(extras,/unmanaged'\)\.applyRoomState\(pool,room\)/);
   const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-  assert.match(sw,/const V='e3-v36'/);
+  assert.match(sw,/const V='e3-v37'/);
 
-  console.log('unmanaged.test.js OK',ids.length,'times sem técnico no mock; Espanyol mig idempotente; cache e3-v36');
+  console.log('unmanaged.test.js OK',ids.length,'times sem técnico no mock; Espanyol mig idempotente; cache e3-v37');
 })().catch(e=>{console.error(e);process.exit(1);});

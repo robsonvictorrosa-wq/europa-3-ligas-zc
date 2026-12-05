@@ -309,7 +309,7 @@ function drawXI(){const {l,signed,need}=XI;zTk();const sl=l.slots[XI.f];const st
  const n=st.filter(p=>p&&signed.has(p.id)).length;const ovr=Math.round(st.reduce((a,p)=>a+(p?.overall||0),0)/11);
  // Robson 05/12: over por setor = média do over ATUAL dos titulares de cada setor (evolução, transferência e troca de titular entram sozinhos)
  const so={GK:[],DEF:[],MID:[],ATT:[]};sl.forEach((s,i)=>{const p=st[i];if(p&&so[SECP[s[0]]])so[SECP[s[0]]].push(+p.overall||0);});
- const sov=k=>{const a=so[k];return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1).replace('.',','):'–';};
+ const sov=k=>{const a=k==='ALL'?[].concat(so.GK,so.DEF,so.MID,so.ATT):so[k];return a&&a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1).replace('.',','):'–';};
  const sf={DEF:[],MID:[],ATT:[]};sl.forEach((s,i)=>{const p=st[i];if(p&&sf[SECP[s[0]]])sf[SECP[s[0]]].push(zFit(p,s[0]));});
  const ind=k=>{const a=sf[k],v=a.length?a.reduce((x,y)=>x+y,0)/a.length:1;const ok=a.every(f=>f>=.97);return `<div class="xind ${ok?'ok':'no'}"><span>${{DEF:'Defesa',MID:'Meio',ATT:'Ataque'}[k]}</span><b>${ok?'✓ Na posição':'⚠ Fora de posição −'+Math.round((1-v)*100)+'%'}</b></div>`;};
  const bench=l.squad.filter(p=>!stS.has(p.id)).filter(p=>(!XI.q||p.name.toLowerCase().includes(XI.q.toLowerCase()))&&(!XI.pos||p.primary_position===XI.pos||(p.positions||[]).includes(XI.pos)));
@@ -321,7 +321,7 @@ function drawXI(){const {l,signed,need}=XI;zTk();const sl=l.slots[XI.f];const st
  const cr=myClub();
  app.innerHTML=`<div class="hero xhero"><div class="xtop">${badge(cr.name)}<div style="flex:1;min-width:0"><div class="kick">Escalação</div><h1 style="margin:0">${esc(cr.name)}</h1><div class="sub" style="margin:2px 0 0">${l.custom?'Escalação personalizada':'Auto-escalação'} · OVR ${ovr}</div></div><div class="xovr"><small>OVR</small>${ovr}</div></div>
   <div class="xinds">${ind('DEF')}${ind('MID')}${ind('ATT')}</div>
-  <div class="sub" id="xovs" style="margin:6px 0"><b>Over por setor:</b> Goleiro ${sov('GK')} · Defesa ${sov('DEF')} · Meio ${sov('MID')} · Ataque ${sov('ATT')}</div>
+  <div class="sub" id="xovs" style="margin:6px 0"><b>Over por setor:</b> Goleiro ${sov('GK')} · Defesa ${sov('DEF')} · Meio ${sov('MID')} · Ataque ${sov('ATT')} · <b>Geral ${sov('ALL')}</b></div>
   <p style="margin:8px 0">Meta do onze: <b class="${n>=need?'ok':'no'}">${n}/${need} contratados no XI</b></p>
   <label class="sub" style="display:block;margin:0 0 4px">Formação</label><div class="xactions"><select id="xf" onchange="zForm(this.value)">${l.formations.map(f=>`<option ${f===XI.f?'selected':''}>${f}</option>`).join('')}</select><button class="btn" onclick="zXI(0)">Salvar escalação e táticas</button><button class="btn sec" onclick="zXI(1)">Escalação automática</button><a class="btn sec" href="#/escalacao/numeros">Mudar número</a></div></div>
  ${xiPitchHTML(sl,st,kitOf(l))}
