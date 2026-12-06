@@ -145,3 +145,7 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 
 ## 06/12/2026 – Jogos e Calendário na mesma tela (Robson)
 - A aba Calendário saiu da barra e do Menu. O calendário completo (mês, clube, jogos, leilão/mercado) aparece embaixo dos confrontos na tela Jogos. Links `#/calendario` e `#/calendario/AAAA-MM` abrem `#/jogos` e rolam até essa seção. O filtro de competição em Jogos passou a ser um select, como na Estatísticas (sem a opção Todas). A Tabela continua com as setas. Cache e3-v42.
+
+## 06/12/2026 – Uma lista na Estatísticas, com tipo e goleiros (Robson)
+- A aba Estatísticas mostra só um ranking por vez. Um select escolhe: Artilharia, Garçons, Nota média, G/A (Gols e assistências), Jogos sem sofrer gols e Gols sofridos. Competição (incluindo Todas), fase e clube continuam valendo em todos os tipos. A escolha do tipo fica em `sessionStorage`.
+- G/A soma gols e assistências, mostra as três colunas e desempata por gols. Nota média mantém o mínimo de jogos de antes. As duas de goleiro só entram quem jogou de GOL: clean sheets do maior para o menor; gols sofridos do menor para o maior, mostrando os jogos e desempate por quem jogou mais. Cache e3-v43.

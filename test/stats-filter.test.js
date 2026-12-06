@@ -23,7 +23,7 @@ assert.strictEqual(SQ.isAllComps(12),false);
 assert.strictEqual(SQ.isAllComps(''),false);
 
 const one=SQ.buildStatsMatchQuery({all:false,compId:7,stage:''});
-assert.deepStrictEqual(one,{sql:'SELECT home,away,details FROM matches WHERE comp_id=$1 AND played',params:[7]});
+assert.deepStrictEqual(one,{sql:'SELECT home,away,hg,ag,details FROM matches WHERE comp_id=$1 AND played',params:[7]});
 const ko=SQ.buildStatsMatchQuery({all:false,compId:7,stage:'ko'});
 assert.ok(ko.sql.includes("AND stage<>'league'")&&ko.params.length===1);
 const st=SQ.buildStatsMatchQuery({all:false,compId:7,stage:'league'});
@@ -78,6 +78,46 @@ const onlyAlpha=SQ.summarizeStats([liga,copa],{...helpers,club:10});
 assert.ok(onlyAlpha.goals.every(p=>p.club_id===10));
 assert.ok(!onlyAlpha.assists.some(p=>p.club_id===20));
 
+assert.ok(js.includes('EST_TYPES')&&js.includes('estTypeSelect')&&js.includes('sessionStorage.zEstType'),'filtro de tipo da estatística');
+for(const lab of ['Artilharia','Garçons','Nota média','G/A (Gols e assistências)','Jogos sem sofrer gols','Gols sofridos']){
+  assert.ok(js.includes(lab),`opção ${lab}`);
+}
+assert.ok(!js.includes("tb('Artilharia'")&&!js.includes("tb('Assistências'"),'não mostra mais as três listas ao mesmo tempo');
+
+const ga=both.ga.find(p=>p.id===1);
+assert.strictEqual(ga.goals,2);
+assert.strictEqual(ga.assists,0);
+assert.strictEqual(ga.ga,2);
+const ga2=SQ.summarizeStats([
+  {home:10,away:20,hg:1,ag:0,details:{lineups:{home:[{id:1,pos:'ATA'},{id:3,pos:'GOL'}],away:[{id:2,pos:'ATA'},{id:4,pos:'GOL'}]},ratings:{1:7,2:6,3:6.5,4:7},pstats:{3:{min:90,ga:0},4:{min:90,ga:1}},events:[{scorer:1,club:10}]}},
+  {home:10,away:20,hg:0,ag:2,details:{lineups:{home:[{id:1,pos:'ATA'},{id:3,pos:'GOL'}],away:[{id:2,pos:'ATA'},{id:4,pos:'GOL'}]},ratings:{1:6,2:7,3:5,4:8},pstats:{3:{min:90,ga:2},4:{min:90,ga:0}},events:[{scorer:2,club:20},{scorer:2,club:20}]}}
+],{...helpers,pname:id=>({1:'A',2:'B',3:'G1',4:'G2'}[id]),posOf:id=>({1:'ATA',2:'ATA',3:'GOL',4:'GOL'}[id])});
+assert.strictEqual(ga2.ga[0].id,2);
+assert.strictEqual(ga2.ga[0].ga,2);
+assert.strictEqual(ga2.ga[0].goals,2);
+const cs=ga2.cleansheets;
+assert.ok(cs.every(p=>p.gk_apps>0));
+assert.strictEqual(cs[0].clean,1);
+assert.strictEqual(cs.find(p=>p.id===3).clean,1);
+assert.strictEqual(cs.find(p=>p.id===4).clean,1);
+const gc=ga2.conceded;
+assert.strictEqual(gc[0].id,4);
+assert.strictEqual(gc[0].conceded,1);
+assert.strictEqual(gc[1].id,3);
+assert.strictEqual(gc[1].conceded,2);
+// empate em gols sofridos: quem jogou mais fica na frente
+const tie=SQ.summarizeStats([
+  {home:10,away:20,hg:1,ag:0,details:{lineups:{home:[{id:3,pos:'GOL'}],away:[{id:4,pos:'GOL'}]},pstats:{3:{min:90,ga:0},4:{min:90,ga:0}},events:[]}},
+  {home:10,away:20,hg:0,ag:0,details:{lineups:{home:[{id:3,pos:'GOL'}],away:[]},pstats:{3:{min:90}},events:[]}}
+],{...helpers,pname:id=>({3:'G1',4:'G2'}[id]),posOf:id=>'GOL'});
+assert.strictEqual(tie.conceded[0].id,3);
+assert.strictEqual(tie.conceded[0].gk_apps,2);
+assert.strictEqual(tie.conceded[0].conceded,0);
+assert.strictEqual(tie.conceded[1].id,4);
+assert.strictEqual(tie.cleansheets[0].id,3);
+assert.strictEqual(tie.cleansheets[0].clean,2);
+
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v42'/);
-console.log('ok: filtro em select na Estatísticas, Todas as competições agrega os números, cache e3-v42');
+assert.match(sw,/const V='e3-v43'/);
+console.log('ok: uma lista na Estatísticas com tipo, G/A e goleiros, cache e3-v43');
+

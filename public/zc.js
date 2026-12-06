@@ -333,16 +333,31 @@ window.zLf=t=>{t=t.toLowerCase();const L=(window._LL||[]).filter(p=>!t||(p.name+
 
 // ---------- ESTATÍSTICAS ----------
 let EST={stage:'',club:''};
+const EST_TYPES=[['goals','Artilharia'],['assists','Garçons'],['rating','Nota média'],['ga','G/A (Gols e assistências)'],['cs','Jogos sem sofrer gols'],['gc','Gols sofridos']];
+function curEstType(){const t=sessionStorage.zEstType||'goals';return EST_TYPES.some(x=>x[0]===t)?t:'goals';}
 function curEstComp(){const L=compsList();const all={key:'all',id:'all',name:'Todas as competições'};const stored=sessionStorage.zEstSel||sessionStorage.zSel||'';if(stored==='all')return all;let i=L.findIndex(x=>x.key===stored);if(i<0){const lk=myClub()?.league_key;i=Math.max(0,L.findIndex(x=>x.kind==='league'&&x.league_key===lk));}sessionStorage.zEstSel=L[i].key;return L[i];}
 function estCompSelect(){const L=compsList();const cp=curEstComp();const opts=[{key:'all',name:'Todas as competições'},...L];return `<select class="est-comp" style="width:100%" onchange="ESTCOMP(this.value)" aria-label="Competição">${opts.map(x=>`<option value="${x.key}" ${cp.key===x.key?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;}
+function estTypeSelect(){const t=curEstType();return `<select class="est-comp" style="width:100%" onchange="ESTTYPE(this.value)" aria-label="Estatística">${EST_TYPES.map(([k,n])=>`<option value="${k}" ${t===k?'selected':''}>${esc(n)}</option>`).join('')}</select>`;}
 window.ESTCOMP=k=>{sessionStorage.zEstSel=k;if(k!=='all')sessionStorage.zSel=k;else EST.stage='';estatisticas();};
-async function estatisticas(){if(!await need('estatisticas'))return;const cp=curEstComp();const isAll=cp.key==='all';if(!isAll&&!cp.id){app.innerHTML=`<div class="hero"><div class="kick">Estatísticas</div><h1>Estatísticas</h1></div>${estCompSelect()}`+empty('Temporada não iniciada');return}
+window.ESTTYPE=k=>{sessionStorage.zEstType=k;estatisticas();};
+async function estatisticas(){if(!await need('estatisticas'))return;const cp=curEstComp();const isAll=cp.key==='all';const typ=curEstType();if(!isAll&&!cp.id){app.innerHTML=`<div class="hero"><div class="kick">Estatísticas</div><h1>Estatísticas</h1></div>${estCompSelect()}${estTypeSelect()}`+empty('Temporada não iniciada');return}
  if(isAll)EST.stage='';
  const s=await get(`${R()}/zc/stats?stage=${isAll?'':EST.stage}&club=${EST.club}&comp=${isAll?'all':cp.id}`);
- const tb=(t,L,k,lab)=>`<h2>${t}</h2>${L.length?`<div class="card" style="padding:0">${L.map((p,i)=>`<div class="pl"><b style="width:20px">${i+1}</b>${psq(p)}<div class="i"><b>${esc(p.name)}</b><span>${esc(p.club)} · ${p.apps} jogos</span></div><b style="font-size:18px">${p[k]}</b><span class="sub" style="margin:0;font-size:11px">${k==='rating'&&window.mediaRot?mediaRot(p[k]):lab}</span></div>`).join('')}</div>`:empty('Sem dados')}`;
+ const row=(p,i,right)=>`<div class="pl"><b style="width:20px">${i+1}</b>${psq(p)}<div class="i"><b>${esc(p.name)}</b><span>${esc(p.club)} · ${p.gk_apps||p.apps} jogos</span></div>${right}</div>`;
+ const tb=(t,L,right)=>`<h2>${t}</h2>${L.length?`<div class="card" style="padding:0">${L.map((p,i)=>row(p,i,right(p))).join('')}</div>`:empty('Sem dados')}`;
+ const titles={goals:'Artilharia',assists:'Garçons',rating:`Nota média <span class="sub">(mín. ${s.min_apps||1} jogo${(s.min_apps||1)>1?'s':''})</span>`,ga:'G/A (Gols e assistências)',cs:'Jogos sem sofrer gols',gc:'Gols sofridos'};
+ const lists={goals:s.goals||[],assists:s.assists||[],rating:s.ratings||[],ga:s.ga||[],cs:s.cleansheets||[],gc:s.conceded||[]};
+ const L=lists[typ]||[];
+ let body='';
+ if(typ==='ga')body=tb(titles.ga,L,p=>`<div class="est-ga"><span>G ${p.goals}</span><span>A ${p.assists}</span><b>${p.ga}</b></div>`);
+ else if(typ==='cs')body=tb(titles.cs,L,p=>`<b style="font-size:18px">${p.clean}</b><span class="sub" style="margin:0;font-size:11px">sem gol</span>`);
+ else if(typ==='gc')body=tb(titles.gc,L,p=>`<b style="font-size:18px">${p.conceded}</b><span class="sub" style="margin:0;font-size:11px">em ${p.gk_apps} jogo${p.gk_apps>1?'s':''}</span>`);
+ else if(typ==='rating')body=tb(titles.rating,L,p=>`<b style="font-size:18px">${p.rating}</b><span class="sub" style="margin:0;font-size:11px">${window.mediaRot?mediaRot(p.rating):'nota'}</span>`);
+ else if(typ==='assists')body=tb(titles.assists,L,p=>`<b style="font-size:18px">${p.assists}</b><span class="sub" style="margin:0;font-size:11px">assist.</span>`);
+ else body=tb(titles.goals,L,p=>`<b style="font-size:18px">${p.goals}</b><span class="sub" style="margin:0;font-size:11px">gols</span>`);
  const phase=isAll?'':`<select onchange="EST_(this.value,null)"><option value="">Todas as fases</option><option value="league" ${EST.stage==='league'?'selected':''}>Fase de liga</option><option value="ko" ${EST.stage==='ko'?'selected':''}>Mata-mata</option></select>`;
- app.innerHTML=`<div class="hero"><div class="kick">Estatísticas</div><h1>${s.matches} jogos disputados</h1>${estCompSelect()}<div style="display:flex;gap:6px;flex-wrap:wrap">${phase}<select onchange="EST_(null,this.value)"><option value="">Todos os clubes</option>${(s.clubs||OV.clubs).map(c=>`<option value="${c.id}" ${+EST.club===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
- ${tb('Artilharia',s.goals||[],'goals','gols')}${tb('Assistências',s.assists||[],'assists','assist.')}${tb(`⭐ Maiores notas médias <span class="sub">(mín. ${s.min_apps||1} jogo${(s.min_apps||1)>1?'s':''})</span>`,s.ratings||[],'rating','nota')}`;}
+ app.innerHTML=`<div class="hero"><div class="kick">Estatísticas</div><h1>${s.matches} jogos disputados</h1>${estCompSelect()}${estTypeSelect()}<div style="display:flex;gap:6px;flex-wrap:wrap">${phase}<select onchange="EST_(null,this.value)"><option value="">Todos os clubes</option>${(s.clubs||OV.clubs).map(c=>`<option value="${c.id}" ${+EST.club===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+ ${body}`;}
 window.EST_=(st,c)=>{if(st!==null)EST.stage=st;if(c!==null)EST.club=c;estatisticas();};
 
 // ---------- LEILÃO ----------

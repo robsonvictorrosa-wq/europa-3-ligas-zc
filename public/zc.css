@@ -297,3 +297,6 @@ html{background:#000}
 
 #z-calendario{scroll-margin-top:96px;margin-top:28px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
 .est-comp{width:100%;margin:8px 0 8px;display:block}
+.est-ga{display:flex;align-items:baseline;gap:8px;flex:0 0 auto;font-size:13px;color:#9CA3AF}
+.est-ga span{min-width:2.2em;text-align:right}
+.est-ga b{font-size:18px;color:#F3F4F6;min-width:1.6em;text-align:right}
