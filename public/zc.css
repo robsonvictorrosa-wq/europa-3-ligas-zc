@@ -1,4 +1,4 @@
-:root{--bg:#000;--card:#1A1A1A;--card2:#222;--txt:#F5F5F5;--mut:#C5C5C5;--acc:#E5E7EB;--acc2:#C0C0C0;--gold:#E5E7EB;--ok:#E5E7EB;--bad:#C5C5C5}
+:root{--bg:#000;--card:#1A1A1A;--card2:#222;--txt:#F5F5F5;--mut:#C5C5C5;--acc:#E5E7EB;--acc2:#C0C0C0;--gold:#d4af37;--ok:#E5E7EB;--bad:#C5C5C5}
 html{font-size:17px}body{background:#000;color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:1rem}
 .card{background:#1A1A1A;border:1px solid #2a2a2a;border-radius:14px}.card:hover{transform:none;border-color:#2a2a2a}
 .btn{background:var(--gold);color:#000;font-weight:800;border-radius:10px;text-transform:none}.btn.sec,.btn.out{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}.btn.green{background:var(--gold);color:#000}.btn.red{background:transparent;color:#fff;border:1.5px solid #C5C5C5}.btn.ghost{background:#2a2a2a;color:#eee}
@@ -226,7 +226,7 @@ header.zh .zt small{display:block;font-size:11px;letter-spacing:.2em;text-transf
 .tile.photo{background:#000}.tile.photo .mark img{max-height:100%;object-fit:contain}
 .zone-o td:first-child{box-shadow:inset 4px 0 #F3F4F6}.zone-p td:first-child{box-shadow:inset 4px 0 #6B7280}
 html{background:#000}
-:root{--acc:#D9DCE1;--acc2:#B8BDC6;--gold:#D9DCE1}
+:root{--acc:#D9DCE1;--acc2:#B8BDC6;--gold:#d4af37}
 .btn{background:linear-gradient(180deg,#F4F5F7,#AEB3BC)}
 .zlogin-logo img{width:min(300px,70vw);height:auto;border-radius:0}
 
@@ -300,3 +300,30 @@ html{background:#000}
 .est-ga{display:flex;align-items:baseline;gap:8px;flex:0 0 auto;font-size:13px;color:#9CA3AF}
 .est-ga span{min-width:2.2em;text-align:right}
 .est-ga b{font-size:18px;color:#F3F4F6;min-width:1.6em;text-align:right}
+
+
+/* Detalhes em dourado no site todo (um único tom) */
+:root{--gold:#d4af37;--gold-soft:rgba(212,175,55,.22);--gold-glow:rgba(212,175,55,.32)}
+header.zh{border-bottom:1px solid var(--gold-soft)}
+header.zh .zt b{color:var(--gold);text-shadow:0 0 16px var(--gold-glow)}
+.ztabs a.on{color:var(--gold);border-bottom-color:var(--gold);text-shadow:0 0 12px var(--gold-glow)}
+main>h1,main>h2,.hero h1,.xhero h1,.up{color:var(--gold)}
+.tile h2{color:#F5F5F5}
+.card,.hero,.stat,.mc,.tw,.seg,.panel,.tile,#z-premios{border-color:var(--gold-soft)}
+.card:hover,.tile:hover{border-color:rgba(212,175,55,.45)}
+.zprofile{border-color:rgba(212,175,55,.55);box-shadow:0 0 16px rgba(212,175,55,.12)}
+.btn{border-color:var(--gold)}
+.btn.sec,.btn.out{color:var(--gold);border-color:var(--gold)}
+input:focus,select:focus{border-color:var(--gold);outline:none}
+.csel{border-color:var(--gold-soft)}
+.csel-btn:hover{background:rgba(212,175,55,.12);border-color:var(--gold)}
+.chip.on,.seg a.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.tile.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 24px var(--gold-glow),inset 5px 0 0 var(--gold);background:linear-gradient(90deg,rgba(212,175,55,.16),rgba(6,10,16,.7) 42%)}
+.tile.sel h2{color:var(--gold);text-shadow:0 0 14px var(--gold-glow)}
+.zone-o td:first-child{box-shadow:inset 4px 0 var(--gold)}
+.pcard.sel{box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold-glow)}
+.tcard.on{border-color:var(--gold);background:rgba(212,175,55,.1);box-shadow:0 0 12px var(--gold-glow)}
+.tplan{background:rgba(212,175,55,.08);border-color:var(--gold-soft)}
+#installBtn,#iosTip a{color:inherit}
+#installBtn{background:var(--gold);color:#111}
+#iosTip{border-color:var(--gold)}

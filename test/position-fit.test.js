@@ -51,6 +51,6 @@ const season=fs.readFileSync(path.join(__dirname,'../season.js'),'utf8');
 assert.match(season,/ON CONFLICT\(room_id,club_id\) DO UPDATE SET formation=\$3,starters=\$4/,'salvar escalação não reescreve os titulares');
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v44'/);
+assert.match(sw,/const V='e3-v45'/);
 
-console.log('ok: Bouaddi VOL/MC na ZAG fica fora de posição; equivalências antigas e penalidade se mantêm; cache e3-v44');
+console.log('ok: Bouaddi VOL/MC na ZAG fica fora de posição; equivalências antigas e penalidade se mantêm; cache e3-v45');

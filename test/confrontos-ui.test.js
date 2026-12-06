@@ -74,5 +74,5 @@ assert.ok(!js.includes("['premiacoes','🥇','Premiações']"),'aba Premiações
 assert.ok(js.includes("location.hash='#/clubes/premiacoes'"),'rota premiacoes redireciona para Clubes e verbas');
 assert.ok(js.includes('id=\"z-premios\"'),'seção Premiações dentro de Clubes e verbas');
 assert.ok(js.includes('WK.ucl')&&js.includes('WK.el')&&js.includes('WK.cup')&&js.includes('CADV'),'Premiações mostra valores por competição e bônus da copa');
-assert.match(sw,/const V='e3-v44'/);
-console.log('ok: filtro da Central de confrontos, abas reordenadas, Premiações em Clubes e verbas, cache e3-v44');
+assert.match(sw,/const V='e3-v45'/);
+console.log('ok: filtro da Central de confrontos, abas reordenadas, Premiações em Clubes e verbas, cache e3-v45');
