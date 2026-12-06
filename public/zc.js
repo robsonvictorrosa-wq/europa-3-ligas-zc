@@ -550,7 +550,7 @@ window.route=function(){try{closeM()}catch(e){}scrollTo(0,0);const m=(location.h
  if(!map[t]&&!OKOLD.includes(t))return location.hash='#/';
  if(map[t]){const pr=map[t]();if(pr&&pr.catch)pr.catch(e=>{console.error(e);window.zFail&&zFail(e&&e.zNet?null:'Algo deu errado ao abrir esta tela: '+esc(e&&e.message||e))});return pr}
  chrome('');return old();};
-route=window.route;window.zBooted=true;
+route=window.route;window.zBooted=true;if(window.zPendingBoot){window.zPendingBoot=false;route();}
 window.zcAtribuir=async(pid,nome)=>{const clube=prompt('Clube para '+nome+' (nome exato do clube):');if(!clube)return;const v=prompt('Valor pago em milhões de € (0 se nenhum):','0');if(v===null)return;
  try{const j=await post(`${R()}/zc/admin/auction/assign`,{player_id:pid,club_name:clube,fee:Math.round((+String(v).replace(',','.')||0)*1e6)});alert(j.player+' agora é do '+j.club);location.reload();}catch(e){alert(e.message)}};
 })();

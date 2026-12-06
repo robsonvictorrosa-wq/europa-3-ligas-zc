@@ -47,4 +47,12 @@ window.pick=()=>alert('Quem define o time é o administrador, na Central da liga
 async function roomBanner(clubId){if(!ROOM||!localStorage.token)return '';try{RS=await get('/rooms/'+ROOM);}catch{return '';}
  const owner=RS.managers.find(m=>m.club_id===clubId);const mine=RS.managers.find(m=>m.user_id===RS.me);
  return `<div class="banner"><span>Sala <b>${esc(RS.name)}</b>${clubId?owner?` · técnico: <b>${esc(owner.nick)}</b>`:' · clube controlado por bot':' · aguardando o admin definir os times'}</span></div>`;}
-addEventListener('hashchange',()=>route());whoami().catch(e=>{console.error(e)}).then(()=>route());
+addEventListener('hashchange',()=>route());
+(async function zBootStart(){
+ if(app&&!app.innerHTML)app.innerHTML='<div class="card empty" style="text-align:center;padding:28px">Carregando…</div>';
+ try{await whoami()}catch(e){console.error(e)}
+ const go=()=>route();
+ if(window.zBooted)return go();
+ window.zPendingBoot=true;
+ let n=0;const t=setInterval(()=>{if(window.zBooted){clearInterval(t);go()}else if(++n>=80){clearInterval(t);go()}},50);
+})();
