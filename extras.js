@@ -2,6 +2,7 @@ const TRX=require('./dt').trx;
 // Zero Clubistas: visão geral dos clubes (meta do onze), contratações, estatísticas, empréstimos, leilão, premiações e Central da liga
 const L=require('./europa'),C=require('./comps'),EVO=require('./evolution'),CF=require('./config/europa.json'),MP=require('./match-prizes');
 const AR=require('./auction-rules');
+const SQ=require('./stats-query');
 module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  const PLAN=C.PLAN;const LEAGUE_END=38;
  const cname=id=>R.C.get(id)?.name||uni.prepare('SELECT name FROM clubs WHERE id=?').get(id)?.name||'Livre';
@@ -88,20 +89,13 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   const cr=(await comp0(pool,room))?.current_round||0;const LN=new Map((await q('SELECT player_id,club_id,loan_until FROM room_players WHERE room_id=$1 AND loan_from IS NOT NULL',[room.id])).map(y=>[y.player_id,y]));
   const f=x2=>({...x2,...TRX(x2),loan_left:(x2.kind==='empréstimo'&&LN.get(x2.player_id)?.club_id===x2.to_club&&LN.get(x2.player_id).loan_until!=null)?Math.max(0,LN.get(x2.player_id).loan_until-cr):null,fee:+x2.fee,wage:+x2.wage,player:pname(x2.player_id),pos:R.P.get(x2.player_id)?.primary_position,ovr:R.P.get(x2.player_id)?.overall,from:cname(x2.from_club),to:cname(x2.to_club),in_squad:sq.has(x2.player_id),starter:xi.has(x2.player_id)});
   s.json({in:t.filter(x2=>x2.to_club===m.club_id).map(f),out:t.filter(x2=>x2.from_club===m.club_id).map(f),meta:await meta(pool,room,m.club_id)});}));
- app.get('/api/rooms/:code/zc/stats',auth,wrap(async(r,s)=>{const room=await member(r);let comp=null;const cid=+r.query.comp||0;if(cid){comp=(await q('SELECT * FROM competitions WHERE id=$1 AND room_id=$2',[cid,room.id]))[0]||null;if(!comp)return s.status(404).json({error:'Competição não encontrada'});}else comp=await comp0(pool,room);if(!comp)return s.json({players:[],matches:0});
-  const st=r.query.stage||'',club=+r.query.club||0;const ms=await q(`SELECT home,away,details FROM matches WHERE comp_id=$1 AND played ${st==='ko'?"AND stage<>'league'":st?'AND stage=$2':''}`,st&&st!=='ko'?[comp.id,st]:[comp.id]);
+ app.get('/api/rooms/:code/zc/stats',auth,wrap(async(r,s)=>{const room=await member(r);const all=SQ.isAllComps(r.query.comp);let comp=null;if(!all){const cid=+r.query.comp||0;if(cid){comp=(await q('SELECT * FROM competitions WHERE id=$1 AND room_id=$2',[cid,room.id]))[0]||null;if(!comp)return s.status(404).json({error:'Competição não encontrada'});}else comp=await comp0(pool,room);if(!comp)return s.json({players:[],matches:0});}else if(!await comp0(pool,room))return s.json({players:[],matches:0});
+  const st=r.query.stage||'',club=+r.query.club||0;const {sql,params}=SQ.buildStatsMatchQuery({all,roomId:room.id,season:room.season,compId:comp&&comp.id,stage:st});const ms=await q(sql,params);
   /* Robson 06/11: estatísticas mostram o clube ATUAL (Savarino saiu do Flu e ainda aparecia) */
   const CUR=new Map((await q('SELECT player_id,club_id FROM room_players WHERE room_id=$1 AND club_id IS NOT NULL',[room.id])).map(y=>[+y.player_id,+y.club_id]));
   const curClub=id=>CUR.get(+id)??R.P.get(+id)?.club_id;
-  const P={};const g=(id,cid)=>{const c=curClub(id)??cid;return P[id]??={id,name:pname(id),pos:R.P.get(id)?.primary_position||'—',club_id:c,club:cname(c),apps:0,goals:0,assists:0,rs:0};};
-  for(const m of ms){const d=m.details||{};for(const side of ['home','away'])for(const p of (d.lineups?.[side]||[])){const x=g(p.id,m[side]);x.apps++;x.rs+=+(d.ratings?.[p.id]||0);}
-   for(const e of d.events||[]){if(e.scorer)g(e.scorer,e.club).goals++;if(e.assist)g(e.assist,e.club).assists++;}}
-  for(const p of Object.values(P)){const c=curClub(p.id);if(c){p.club_id=c;p.club=cname(c);}}
-  let L2=Object.values(P).filter(p=>p.id>0&&(!club||p.club_id===club)).map(p=>({...p,rating:p.apps?+(p.rs/p.apps).toFixed(2):0}));
-  const MA=Math.max(1,Math.round(Math.max(0,...L2.map(p=>p.apps))*0.3));
-  const top=(k,n=15)=>[...L2].sort((a,b)=>b[k]-a[k]||b.rating-a.rating).filter(p=>p[k]>0).slice(0,n);
-  s.json({matches:ms.length,goals:top('goals'),assists:top('assists'),min_apps:MA,ratings:[...L2].filter(p=>p.apps>=MA).sort((a,b)=>b.rating-a.rating||b.apps-a.apps).slice(0,20),
-   clubs:L.CLUBS.map(id=>({id,name:cname(id)}))});}));
+  const out=SQ.summarizeStats(ms,{curClub,pname,posOf:id=>R.P.get(id)?.primary_position,cname,club});
+  s.json({...out,clubs:L.CLUBS.map(id=>({id,name:cname(id)}))});}));
  app.get('/api/rooms/:code/zc/loanable',auth,wrap(async(r,s)=>{const room=await member(r);const hum=new Set((await q('SELECT club_id FROM room_managers WHERE room_id=$1 AND club_id IS NOT NULL',[room.id])).map(x=>x.club_id));const out=[];
   for(const cid of L.CLUBS.filter(x=>!hum.has(x))){const sq=await R.squad(pool,room.id,cid,false);if(!sq.length)continue;const x=await app.locals.xiFor(pool,room.id,cid);const xi=new Set(x.xi.map(p=>p.id));sq.filter(p=>!xi.has(p.id)&&!p.loan_from).forEach(p=>out.push({id:p.id,name:p.name,pos:p.primary_position,overall:p.overall,age:p.age,club:cname(cid)}));}
   s.json(out.sort((a,b)=>b.overall-a.overall).slice(0,300));}));

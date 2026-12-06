@@ -45,7 +45,7 @@ assert.match(zc,/-\$\{x\.penalty\} pts \(punição\)/);
 assert.match(zc,/pts:-\(x\.penalty\|\|0\)/);
 assert.match(zc,/zc\/admin\/penalties/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v40'/);
+assert.match(sw,/const V='e3-v41'/);
 assert.doesNotMatch(mp,/DO UPDATE SET[^\n]*penalty_pts/);
 
 console.log('penalties unit ok');
@@ -104,7 +104,7 @@ const pool=new Pool({connectionString:`postgres://box@127.0.0.1:55432/${DB}`,ssl
     for(const id of clubs)assert.strictEqual(await pts(id),0);
     assert.strictEqual((await pool.query('SELECT count(*)::int n FROM room_penalties')).rows[0].n,0);
 
-    console.log('ok: punição de -3 pts nos 4 clubes, idempotente, times sem técnico de fora, só na liga, cache e3-v40');
+    console.log('ok: punição de -3 pts nos 4 clubes, idempotente, times sem técnico de fora, só na liga, cache e3-v41');
   }finally{
     await pool.end();
     try{execSync(`/usr/lib/postgresql/17/bin/dropdb -h 127.0.0.1 -p 55432 -U box --if-exists ${DB}`);}catch(e){}
