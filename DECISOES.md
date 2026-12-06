@@ -129,3 +129,10 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 ## 06/12/2026 – Ordem das abas e Premiações em Clubes e verbas (Robson)
 - Abas nesta ordem: Menu, Escalação, Evolução, Tabela, Jogos, Calendário, Chaveamento, Estatísticas, Mercado, Leilão, Clubes e verbas, Central da liga (só admin).
 - A aba Premiações saiu. O conteúdo inteiro (prêmios por jogo e por posição, tabela e “já pagos”) aparece na tela Clubes e verbas, numa seção “Premiações” no topo, antes das verbas. Links `#/premiacoes` abrem `#/clubes/premiacoes` e rolam até essa seção. O Menu segue a mesma ordem, sem o quadro Premiações e com um quadro de Chaveamento no lugar. Cache e3-v39.
+
+## 06/12/2026 – Novas premiações por jogo e bônus nas copas (Robson)
+- Vitória: liga € 3 mi (igual), Champions € 5 mi, Europa League € 4 mi, copas nacionais (FA Cup, Copa del Rey, Coppa Italia) € 3,5 mi. Empate € 2 mi em todas; derrota € 0. Mata-mata continua pelo placar de 90/120 min.
+- Copas nacionais: +€ 4 mi cada vez que o clube se classifica (vence o confronto e avança). Só copas nacionais. **O título da final não paga bônus** (não é classificação para outra fase). Pago uma vez por clube e confronto (`club_ledger.ukey` = `cup_adv:<comp>:<fase>:<confronto>:<clube>` + `matches.adv_done`), no caixa, com texto “Prêmio classificação · FA Cup · Oitavas” (a fase alcançada). Times sem técnico também recebem.
+- **Sem retroativo:** `matches.prize_ver` = 1 congela os jogos já pagos na regra antiga (€ 3 mi / € 2 mi em qualquer competição); o `settleRoom` continua corrigindo placar/anulação, mas os jogos antigos usam sempre os valores antigos, então não há estorno nem ajuste. Jogos novos ficam com `prize_ver` = 2. Migração única `premios-0612-v2` (lib_migrations) congela o que já estava pago e marca confrontos já jogados sem bônus. Antes do deploy: 90 jogos jogados (60 liga, 15 Champions, 15 Europa League), nenhum de copa.
+- Tela: seção Premiações em Clubes e verbas mostra os valores por competição e o bônus. Cache e3-v40.
+

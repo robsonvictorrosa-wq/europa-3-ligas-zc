@@ -39,6 +39,10 @@ CREATE TABLE IF NOT EXISTS club_ledger(
   created_at TIMESTAMPTZ DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS club_ledger_room_club ON club_ledger(room_id,club_id,id DESC);
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS prize_ver INT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS adv_done BOOLEAN;
+ALTER TABLE club_ledger ADD COLUMN IF NOT EXISTS ukey TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS club_ledger_ukey ON club_ledger(room_id,ukey) WHERE ukey IS NOT NULL;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS market_day INT NOT NULL DEFAULT 0;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS window_was_open BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE room_events ADD COLUMN IF NOT EXISTS user_id INT;

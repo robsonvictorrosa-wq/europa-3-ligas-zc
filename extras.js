@@ -21,6 +21,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   for(const x of back){await c.query('UPDATE lineups SET starters=NULL WHERE room_id=$1 AND $2=ANY(starters)',[room.id,x.player_id]);await note(c,room.id,`↩️ Fim do empréstimo: ${pname(x.player_id)} voltou ao ${cname(x.club_id)}.`);}
   // premiação por jogo (config match_prizes): vitória/empate em qualquer competição; idempotente e ajusta se o placar mudar
   await MP.settleRoom(c,room,{cname,round,note:t=>note(c,room.id,t)});
+  // bônus de classificação nas copas nacionais (+€ 4 mi, uma vez por clube e confronto)
+  await MP.settleCupAdvances(c,room,{cname,note:t=>note(c,room.id,t)});
   // fim de cada liga nacional (38 rodadas jogadas): premiação por posição (config/europa.json prizes)
   {const LS=(await c.query("SELECT * FROM competitions WHERE room_id=$1 AND season=$2 AND kind='league' AND NOT prizes_paid",[room.id,room.season])).rows;
    const pen=new Map((await c.query('SELECT club_id,penalty_pts FROM room_clubs WHERE room_id=$1 AND penalty_pts<>0',[room.id])).rows.map(x=>[x.club_id,x.penalty_pts]));

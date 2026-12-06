@@ -123,9 +123,9 @@ assert.match(extras,/created-players'\).seedRoom/);
 const src=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(src,/created-players/);
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v39'/);
+assert.match(sw,/const V='e3-v40'/);
 assert.match(fs.readFileSync(path.join(__dirname,'../created-players.js'),'utf8'),/stillReleased/);
 assert.match(fs.readFileSync(path.join(__dirname,'../created-players.js'),'utf8'),/last\.kind===kind&&\+last\.to_club===free/);
 
 db.close();
-console.log('ok: 10 jogadores criados (incl. Emerson Sheik no Málaga no lugar do Trossard, que fica Sem Clube), seed não sobrescreve clube vendido, cache e3-v39');
+console.log('ok: 10 jogadores criados (incl. Emerson Sheik no Málaga no lugar do Trossard, que fica Sem Clube), seed não sobrescreve clube vendido, cache e3-v40');
