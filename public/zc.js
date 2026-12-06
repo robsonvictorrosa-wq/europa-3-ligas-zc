@@ -2,7 +2,7 @@
 (function(){
 // Entrada no app (abrir site, PWA, recarregar, login): sempre o menu de quadros. hashchange depois disso segue normal.
 {const h=location.hash;if(h!=='#/'&&h!=='#'&&h!==''&&h!=='#/inicio')history.replaceState(null,'',location.pathname+location.search+'#/');}
-const TABS=[['','🏠','Menu'],['mercado','🛒','Mercado'],['escalacao','📋','Escalação'],['jogos','⚽','Jogos'],['calendario','📅','Calendário'],['tabela','📑','Tabela'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['leilao','🔨','Leilão'],['premiacoes','🥇','Premiações'],['clubes','💰','Clubes e verbas'],['evolucao','📈','Evolução'],['central','⚙️','Central da liga',1]];
+const TABS=[['','🏠','Menu'],['escalacao','📋','Escalação'],['evolucao','📈','Evolução'],['tabela','📑','Tabela'],['jogos','⚽','Jogos'],['calendario','📅','Calendário'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['mercado','🛒','Mercado'],['leilao','🔨','Leilão'],['clubes','💰','Clubes e verbas'],['central','⚙️','Central da liga',1]];
 let OV=null;const R=()=>`/rooms/${ROOM}`;
 const POSC={GOL:'#C62828',GK:'#C62828',ZAG:'#E65100',CB:'#E65100',LD:'#E65100',LE:'#E65100',RB:'#E65100',LB:'#E65100',ADE:'#E65100',ADD:'#E65100',VOL:'#2E9E4F',CDM:'#2E9E4F',MC:'#2E9E4F',CM:'#2E9E4F',MEI:'#2E9E4F',CAM:'#2E9E4F',ME:'#2E9E4F',MD:'#2E9E4F',LM:'#2E9E4F',RM:'#2E9E4F',PE:'#FFFFFF',PD:'#FFFFFF',LW:'#FFFFFF',RW:'#FFFFFF',ATA:'#FFFFFF',ST:'#FFFFFF',SA:'#FFFFFF',CF:'#FFFFFF',CA:'#FFFFFF'};
 const pc=p=>POSC[p]||'#6B6B6B';
@@ -40,17 +40,17 @@ async function inicio(){if(!await need(''))return;
  const phase=esc(OV.phase||'Temporada'),season=OV.room?.season||1;
  app.innerHTML=`<div class="kicker">Europa 3 Ligas · Temporada ${season} · ${phase}</div>${!OV.me?.club_id&&!OV.admin?'<div class="card waitbox"><b>Aguardando o admin definir seu time</b><p class="sub" style="margin:4px 0 0">Sua conta está criada. Assim que o administrador escolher o seu clube na Central da liga, ele aparece aqui.</p></div>':''}
  <div class="mosaic">
-  <div class="tile photo t-vis"><div class="mark"><img src="/logo-art.jpg" alt="ZC Super Modo Carreira League"></div></div>
-  <a class="tile t-merc" href="#/mercado"><h2>Mercado</h2><p>Propostas, observações e contratações.</p></a>
   <a class="tile t-esc" href="#/escalacao"><h2>Escalação</h2><p>Titulares, banco e tática.</p></a>
+  <div class="tile photo t-vis"><div class="mark"><img src="/logo-art.jpg" alt="ZC Super Modo Carreira League"></div></div>
+  <a class="tile t-evo" href="#/evolucao"><h2>Evolução</h2><p>Progresso do elenco.</p></a>
+  <a class="tile t-tab" href="#/tabela"><h2>Tabela</h2><p>Classificação e forma recente.</p></a>
   <a class="tile t-jog" href="#/jogos"><h2>Jogos</h2><p>Rodadas e confrontos.</p></a>
   <a class="tile t-cal" href="#/calendario"><h2>Calendário</h2><p>Jogos do seu time no mês.</p></a>
-  <a class="tile t-tab" href="#/tabela"><h2>Tabela</h2><p>Classificação e forma recente.</p></a>
+  <a class="tile t-chave" href="#/chaveamento"><h2>Chaveamento</h2><p>Copas, Champions e Europa League.</p></a>
   <a class="tile t-est" href="#/estatisticas"><h2>Estatísticas</h2><p>Gols, notas e artilharia.</p></a>
+  <a class="tile t-merc" href="#/mercado"><h2>Mercado</h2><p>Propostas, observações e contratações.</p></a>
   <a class="tile t-lei" href="#/leilao"><h2>Leilão</h2><p>Lotes e lances.</p></a>
-  <a class="tile t-pre" href="#/premiacoes"><h2>Premiações</h2><p>Premiação da liga.</p></a>
-  <a class="tile t-clu" href="#/clubes"><h2>Clubes e verbas</h2><p>Os ${FMT().n_clubs} clubes e as caixas.</p></a>
-  <a class="tile t-evo" href="#/evolucao"><h2>Evolução</h2><p>Progresso do elenco.</p></a>
+  <a class="tile t-clu" href="#/clubes"><h2>Clubes e verbas</h2><p>Os ${FMT().n_clubs} clubes, as caixas e as premiações.</p></a>
  </div>`;}
 
 // ---------- JOGOS / TABELA ----------
@@ -364,18 +364,15 @@ function surBox(a,sur,when,leading){if(!sur.length)return '';window._surSkew=a.n
 window.zUnbid=async()=>{alert('O lance não pode ser removido: ele vale até alguém superar.')};
 window.zBid=async(id)=>{const v=miParse(document.getElementById('b'+id).value);if(!(v>0))return alert('Valor inválido. Digite em milhões (€ mi), ex.: 23 ou 23,5');if(!confirm(`Confirmar lance de ${mi(v)}?\n\nO lance NÃO pode ser retirado: vale até alguém superar. Enquanto você tiver o maior lance, não dá pra dar lance em outro jogador.`))return;try{await post(R()+'/zc/auction/bid',{lot_id:id,amount:v});leilao();}catch(e){alert(e.message)}};
 
-// ---------- PREMIAÇÕES ----------
-async function premiacoes(){if(!await need('premiacoes'))return;const P=OV.prizes||[];const MP=OV.match_prizes||{win:3e6,draw:2e6};const mi0=v=>{const n=v/1e6;return '€ '+(Number.isInteger(n)?n:(n.toFixed(1).replace('.',',')))+' mi'};let rows=[];if(OV.comp)try{rows=(await get(`${R()}/comp/${OV.comp.id}/table`)).rows}catch(e){}
- const prize=i=>{for(const p of P){const [a,b]=p.range||[p.from,p.to];if(i>=a&&i<=b)return p.amount}return 0};
- app.innerHTML=`<div class="hero"><div class="kick">Premiações</div><h1>Prêmios da fase de liga</h1><p><b>Por jogo:</b> vitória ${mi0(MP.win)} · empate ${mi0(MP.draw)} · derrota € 0 — pago no caixa logo após cada partida, em todas as competições (ligas, copas, Champions e Europa League). No mata-mata vale o placar dos 90/120 minutos, não os pênaltis. Times sem técnico também recebem, mas continuam sem negociar.</p><p>Prêmios por posição: pagos automaticamente ao fim da liga (38 rodadas em cada uma das três ligas) e somados à verba do clube.${OV.comp?.prizes_paid?' <b class="ok">✔ Já pagos nesta temporada.</b>':''}</p></div>
- <div class="tw"><table><tr><th>Posição</th><th>Prêmio</th>${rows.length?'<th>Clube atual</th>':''}</tr>${P.map(p=>{const [a,b]=p.range||[p.from,p.to];return `<tr><td>${a===b?a+'º':a+'º–'+b+'º'}</td><td><b style="color:#E5E7EB">${mi(p.amount)}</b></td>${rows.length?`<td>${rows.slice(a-1,b).map(x=>esc(x.name)).slice(0,3).join(', ')}${b-a>2?'…':''}</td>`:''}</tr>`}).join('')}</table></div>`;}
-
-// ---------- CLUBES E VERBAS ----------
-async function clubes(){if(!await need('clubes'))return;
- const MP=OV.match_prizes||{win:3e6,draw:2e6};const mi0=v=>{const n=v/1e6;return '€ '+(Number.isInteger(n)?n:(n.toFixed(1).replace('.',',')))+' mi'};
+// ---------- CLUBES E VERBAS (inclui premiações) ----------
+async function clubes(sub){if(!await need('clubes'))return;
+ const P=OV.prizes||[];const MP=OV.match_prizes||{win:3e6,draw:2e6};const mi0=v=>{const n=v/1e6;return '€ '+(Number.isInteger(n)?n:(n.toFixed(1).replace('.',',')))+' mi'};
+ let rows=[];if(OV.comp)try{rows=(await get(`${R()}/comp/${OV.comp.id}/table`)).rows}catch(e){}
  let led={};try{led=(await get(R()+'/zc/ledger')).by_club||{}}catch(e){}
  const hist=c=>{const xs=led[c.id]||[];if(!xs.length)return '';return `<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">Histórico do caixa (${xs.length})</summary><div class="sub" style="margin:6px 0 0">${xs.map(x=>`${esc(x.text)} · <b>${x.amount>=0?'+':''}${mi(x.amount)}</b>`).join('<br>')}</div></details>`};
- app.innerHTML=`<div class="hero"><div class="kick">Clubes e verbas</div><h1>${FMT().n_clubs} clubes</h1><p>Verba atual de cada clube, técnico e situação da meta do onze.</p><p class="sub">Premiação por jogo: vitória ${mi0(MP.win)} · empate ${mi0(MP.draw)} · derrota € 0, em todas as competições. Times sem técnico também recebem, mas continuam sem negociar.</p></div><div class="zg">${OV.clubs.map(c=>`<div class="card"><div class="mgr"><div style="display:flex;gap:8px;align-items:center">${badge(c.name)}<div><b>${esc(c.name)}</b><div class="sub" style="margin:0;font-size:12px">${esc(c.country)} · ${c.squad==='empty'?'elenco em branco':'elenco FC27'}</div></div></div><b style="color:#E5E7EB">${mi(c.budget??c.initial)}</b></div><div class="sub" style="margin:8px 0 0;font-size:12px">${c.manager?'👤 '+esc(c.manager)+` · meta <b class="${c.meta.ok?'ok':'no'}">${c.meta.n}/${c.meta.need}</b>`:'🤖 sem técnico'}${c.penalty?` · <b class="no">-${c.penalty} pts (punição)</b>`:''}</div>${hist(c)}</div>`).join('')}</div>`;}
+ const prem=`<section id="z-premios"><div class="kick">Premiações</div><h2 style="margin:4px 0 8px">Prêmios da fase de liga</h2><p><b>Por jogo:</b> vitória ${mi0(MP.win)} · empate ${mi0(MP.draw)} · derrota € 0 — pago no caixa logo após cada partida, em todas as competições (ligas, copas, Champions e Europa League). No mata-mata vale o placar dos 90/120 minutos, não os pênaltis. Times sem técnico também recebem, mas continuam sem negociar.</p><p>Prêmios por posição: pagos automaticamente ao fim da liga (38 rodadas em cada uma das três ligas) e somados à verba do clube.${OV.comp?.prizes_paid?' <b class="ok">✔ Já pagos nesta temporada.</b>':''}</p><div class="tw"><table><tr><th>Posição</th><th>Prêmio</th>${rows.length?'<th>Clube atual</th>':''}</tr>${P.map(p=>{const [a,b]=p.range||[p.from,p.to];return `<tr><td>${a===b?a+'º':a+'º–'+b+'º'}</td><td><b style="color:#E5E7EB">${mi(p.amount)}</b></td>${rows.length?`<td>${rows.slice(a-1,b).map(x=>esc(x.name)).slice(0,3).join(', ')}${b-a>2?'…':''}</td>`:''}</tr>`}).join('')}</table></div></section>`;
+ app.innerHTML=`<div class="hero"><div class="kick">Clubes e verbas</div><h1>${FMT().n_clubs} clubes</h1><p>Verba atual de cada clube, técnico e situação da meta do onze.</p></div>${prem}<h2 style="margin:18px 0 8px">Verbas</h2><div class="zg">${OV.clubs.map(c=>`<div class="card"><div class="mgr"><div style="display:flex;gap:8px;align-items:center">${badge(c.name)}<div><b>${esc(c.name)}</b><div class="sub" style="margin:0;font-size:12px">${esc(c.country)} · ${c.squad==='empty'?'elenco em branco':'elenco FC27'}</div></div></div><b style="color:#E5E7EB">${mi(c.budget??c.initial)}</b></div><div class="sub" style="margin:8px 0 0;font-size:12px">${c.manager?'👤 '+esc(c.manager)+` · meta <b class="${c.meta.ok?'ok':'no'}">${c.meta.n}/${c.meta.need}</b>`:'🤖 sem técnico'}${c.penalty?` · <b class="no">-${c.penalty} pts (punição)</b>`:''}</div>${hist(c)}</div>`).join('')}</div>`;
+ if(sub==='premiacoes'){const el=document.getElementById('z-premios');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}}
 
 // ---------- EVOLUÇÃO ----------
 async function evolucao(){if(!await need('evolucao'))return;app.innerHTML=`<div class="hero"><div class="kick">Evolução</div><h1>Evolução dos jogadores</h1><p>${esc(OV.evolution?.description||'')}</p></div><div class="card"><h3>Como funciona</h3><ul><li>Ruim (média abaixo de 6,00): não evolui.</li><li>Jovem (até 21) longe do potencial sobe +1 em: Mediano (6,00–6,35) ~10–11 jogos · Bom (6,35–6,75) ~7–8 · Muito bom (6,75–7,25) ~5–6 · Excelente (7,25+) ~3–4.</li><li>Mais velho demora mais: 24–25 anos ~1,25x · 26–27 ~1,5x · 30–31 ~2x. Com 33 anos ou mais, não evolui.</li><li>Evolui em velocidade normal até o potencial. Só na fase Excelente (7,25+) pode passar 1 do potencial, e esse ponto extra leva 3x mais.</li><li>Ninguém perde over. A evolução é jogo a jogo, com variação natural.</li></ul></div><div id="evoList"><p class="sub">Carregando elenco…</p></div>`;evoList();}
@@ -521,7 +518,7 @@ window.zSaveShirts=async()=>{const numbers=[];document.querySelectorAll('input[i
 
 const old=window.route;
 window.route=function(){try{closeM()}catch(e){}scrollTo(0,0);const m=(location.hash.slice(1)||'/').split('/');const t=m[1]||'';
- const map={'':inicio,inicio,campeonato:()=>{if(m[2]&&typeof COMPS_UI!=='undefined'&&COMPS_UI.some(x=>x.key===m[2]))sessionStorage.zSel=m[2];location.hash='#/jogos';},mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>zCalendario(m[2]),tabela:()=>tabela(m[2]),chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes,clubes,evolucao,central};
+ const map={'':inicio,inicio,campeonato:()=>{if(m[2]&&typeof COMPS_UI!=='undefined'&&COMPS_UI.some(x=>x.key===m[2]))sessionStorage.zSel=m[2];location.hash='#/jogos';},mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>zCalendario(m[2]),tabela:()=>tabela(m[2]),chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes:()=>{location.hash='#/clubes/premiacoes'},clubes:()=>clubes(m[2]),evolucao,central};
  if(t==='ligas'){chrome('');return salas();}
  const OKOLD=['jogo','matamata','bolao','artilharia','como-funciona','clube'];
  if(!map[t]&&!OKOLD.includes(t))return location.hash='#/';

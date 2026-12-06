@@ -125,3 +125,7 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 ## 06/12/2026 – Remove a aba Campeonato (Robson)
 - A aba e o quadro do Menu saíram: jogos ficam em Jogos, classificação em Tabela, simular na Central da liga, pré-temporada no Mercado e copas no Chaveamento.
 - Links antigos `#/campeonato` (e `#/campeonato/pl` etc.) abrem `#/jogos`, guardando a competição se vier na URL. Funções auxiliares (calBox, preBox, compTabs, stepsOf, curComp, zSim) continuam, porque outras telas usam. Cache e3-v38.
+
+## 06/12/2026 – Ordem das abas e Premiações em Clubes e verbas (Robson)
+- Abas nesta ordem: Menu, Escalação, Evolução, Tabela, Jogos, Calendário, Chaveamento, Estatísticas, Mercado, Leilão, Clubes e verbas, Central da liga (só admin).
+- A aba Premiações saiu. O conteúdo inteiro (prêmios por jogo e por posição, tabela e “já pagos”) aparece na tela Clubes e verbas, numa seção “Premiações” no topo, antes das verbas. Links `#/premiacoes` abrem `#/clubes/premiacoes` e rolam até essa seção. O Menu segue a mesma ordem, sem o quadro Premiações e com um quadro de Chaveamento no lugar. Cache e3-v39.

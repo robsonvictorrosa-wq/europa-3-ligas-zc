@@ -41,6 +41,6 @@ assert.match(ui,/no máximo 1 lenda/);
 assert.doesNotMatch(ui,/>Remover lance</);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v38'/);
+assert.match(sw,/const V='e3-v39'/);
 
 console.log('ok: 33 lendas, idade 33 sem evolução, leilão 12:00–19:30, mercado 20:00, timer 60s, sem teto de lance');

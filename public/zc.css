@@ -117,17 +117,19 @@ th{background:rgba(0,0,0,.35)}
 .tile.photo .mark img{width:min(58%,180px);height:auto;filter:drop-shadow(0 8px 18px #000a)}
 .tile.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 32px #E5E7EB70,inset 5px 0 0 var(--gold);background:linear-gradient(90deg,rgba(229,231,235,.22),rgba(6,10,16,.7) 42%)}
 .tile.sel h2{color:#fff;text-shadow:0 0 16px #E5E7EB55}
-.t-vis{grid-column:6/9;grid-row:1/3}
-.t-merc{grid-column:9/13;grid-row:1}
 .t-esc{grid-column:1/6;grid-row:1/3}
-.t-jog{grid-column:9/11;grid-row:2}
-.t-tab{grid-column:11/13;grid-row:2}
-.t-est{grid-column:1/3;grid-row:3}
-.t-cal{grid-column:3/5;grid-row:3}
-.t-lei{grid-column:5/7;grid-row:3}
-.t-pre{grid-column:7/9;grid-row:3}
-.t-clu{grid-column:9/11;grid-row:3}
-.t-evo{grid-column:11/13;grid-row:3}
+.t-vis{grid-column:6/9;grid-row:1/3}
+.t-evo{grid-column:9/13;grid-row:1}
+.t-tab{grid-column:9/11;grid-row:2}
+.t-jog{grid-column:11/13;grid-row:2}
+.t-cal{grid-column:1/3;grid-row:3}
+.t-chave{grid-column:3/5;grid-row:3}
+.t-est{grid-column:5/7;grid-row:3}
+.t-merc{grid-column:7/9;grid-row:3}
+.t-lei{grid-column:9/11;grid-row:3}
+.t-clu{grid-column:11/13;grid-row:3}
+#z-premios{scroll-margin-top:96px;margin:12px 0;padding:14px 16px;background:rgba(6,10,16,.84);border:1px solid rgba(255,255,255,.14)}
+#z-premios .tw{margin-top:8px}
 #installBtn{background:var(--gold);color:#000;border:0;border-radius:6px;font-weight:700}
 #iosTip{background:#000;border:1px solid var(--gold)}
 .zlogin{max-width:420px}
@@ -144,7 +146,7 @@ th{background:rgba(0,0,0,.35)}
   main{padding:6px 10px 28px}
   .mosaic{grid-template-columns:1fr 1fr;grid-template-rows:auto;min-height:0;gap:6px}
   .t-vis{display:none}
-  .t-merc,.t-esc,.t-jog,.t-tab,.t-est,.t-lei,.t-pre,.t-clu,.t-evo{grid-column:auto;grid-row:auto}
+  .t-merc,.t-esc,.t-jog,.t-tab,.t-est,.t-lei,.t-chave,.t-clu,.t-evo{grid-column:auto;grid-row:auto}
   .tile{min-height:86px;padding:12px}
   .tile h2{font-size:18px}
   .tile p{font-size:12px;max-width:100%}
