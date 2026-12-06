@@ -4,7 +4,8 @@ const path=require('path');
 const SQ=require('../stats-query');
 
 const js=fs.readFileSync(path.join(__dirname,'../public/zc.js'),'utf8');
-assert.ok(js.includes("compBar('jogos')")&&js.includes("compBar('tabela')"),'Tabela e Jogos continuam com a barra de setas');
+assert.ok(js.includes("compBar('tabela')"),'Tabela continua com a barra de setas');
+assert.ok(!js.includes("compBar('jogos')"),'Jogos não usa mais a barra de setas');
 assert.ok(!js.includes("compBar('estatisticas')"),'Estatísticas não usa mais a barra de setas');
 assert.ok(js.includes('function estCompSelect')&&js.includes('function curEstComp')&&js.includes('ESTCOMP'),'select de competição na Estatísticas');
 assert.ok(js.includes('Todas as competições'),'opção Todas as competições');
@@ -78,5 +79,5 @@ assert.ok(onlyAlpha.goals.every(p=>p.club_id===10));
 assert.ok(!onlyAlpha.assists.some(p=>p.club_id===20));
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v41'/);
-console.log('ok: filtro em select na Estatísticas, Todas as competições agrega os números, cache e3-v41');
+assert.match(sw,/const V='e3-v42'/);
+console.log('ok: filtro em select na Estatísticas, Todas as competições agrega os números, cache e3-v42');

@@ -97,5 +97,5 @@ assert.match(ui,/ovrLinha\(m\.ovr_sector,'elenco atual'\)/);
 assert.match(season,/ovr_sector:S\.ovrOfLineup\(lu\)/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v41'/);
+assert.match(sw,/const V='e3-v42'/);
 console.log('ok: motor usa overall atual (evolução)');

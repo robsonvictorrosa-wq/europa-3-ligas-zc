@@ -1,0 +1,23 @@
+const assert=require('assert');
+const fs=require('fs');
+const path=require('path');
+const js=fs.readFileSync(path.join(__dirname,'../public/zc.js'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'../public/zc.css'),'utf8');
+const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
+
+assert.ok(!js.includes("['calendario','📅','Calendário']"),'aba Calendário saiu');
+assert.ok(!js.includes('t-cal'),'tile t-cal saiu');
+assert.ok(!css.includes('.t-cal'),'estilo t-cal saiu');
+assert.ok(css.includes('.t-chave{grid-column:1/5;grid-row:3}'),'Chaveamento ocupa o espaço do Calendário no mosaic');
+assert.ok(js.includes("href=\"#/jogos\"")&&js.includes('calendário do seu time'),'quadro Jogos no Menu menciona o calendário');
+assert.ok(js.includes('function jogCompSelect')&&js.includes('JOGCOMP'),'filtro de competição em select na tela Jogos');
+assert.ok(!js.includes("compBar('jogos')"),'Jogos não usa setas');
+assert.ok(js.includes("compBar('tabela')"),'Tabela permanece com setas');
+assert.ok(js.includes('function finishJogos')&&js.includes('function calHtml')&&js.includes('id="z-calendario"'),'calendário completo entra abaixo dos jogos');
+assert.ok(js.includes("location.hash='#/jogos'")&&js.includes('zCalScroll')&&js.includes('zCalYm'),'links de calendário vão para Jogos e rolam até a seção');
+assert.ok(js.includes('zCalMonth')&&!js.includes('#/calendario'),'navegação de mês não usa mais #/calendario');
+assert.ok(js.includes('zCalClub')&&js.includes("location.hash='#/jogos'"),'troca de clube no calendário permanece em Jogos');
+assert.ok(js.includes('cal-grid')&&js.includes('cal-leg')&&js.includes('ck-ucl')&&js.includes('Leilão / mercado'),'conteúdo do calendário não foi perdido');
+assert.ok(js.includes("onchange=\"location.hash='#/jogos/'+this.value\""),'filtro de rodada/fase continua');
+assert.match(sw,/const V='e3-v42'/);
+console.log('ok: Jogos e Calendário juntos, filtro em select, cache e3-v42');

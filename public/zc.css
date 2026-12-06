@@ -122,8 +122,7 @@ th{background:rgba(0,0,0,.35)}
 .t-evo{grid-column:9/13;grid-row:1}
 .t-tab{grid-column:9/11;grid-row:2}
 .t-jog{grid-column:11/13;grid-row:2}
-.t-cal{grid-column:1/3;grid-row:3}
-.t-chave{grid-column:3/5;grid-row:3}
+.t-chave{grid-column:1/5;grid-row:3}
 .t-est{grid-column:5/7;grid-row:3}
 .t-merc{grid-column:7/9;grid-row:3}
 .t-lei{grid-column:9/11;grid-row:3}
@@ -294,7 +293,7 @@ html{background:#000}
 @media(max-width:700px){
   .cal-d{min-height:70px;padding:3px 2px}
   .csel-btn{flex-basis:40px;height:40px}
-  .t-cal{grid-column:auto;grid-row:auto}
 }
 
+#z-calendario{scroll-margin-top:96px;margin-top:28px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
 .est-comp{width:100%;margin:8px 0 8px;display:block}

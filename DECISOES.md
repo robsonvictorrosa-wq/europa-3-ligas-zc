@@ -143,3 +143,5 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 - Os 15 jogos da jornada 1 da Champions e os 15 da Europa League (12:00 de 06/12) passam para a regra nova: vitória € 5 mi / € 4 mi, empate € 2 mi. A diferença é paga no caixa e no histórico (“Ajuste prêmio Champions League (regra nova) vs X”). Empate não muda. Times sem técnico também recebem.
 - Migração única `premios-0612-europa-j1`: troca `prize_ver` para 2 nesses 30 jogos e o `settleRoom` paga só o delta (+€ 26 mi na Champions, +€ 14 mi na Europa League, **+€ 40 mi** no total). As 60 partidas de liga ficam na regra antiga. Reboot não paga de novo.
 
+## 06/12/2026 – Jogos e Calendário na mesma tela (Robson)
+- A aba Calendário saiu da barra e do Menu. O calendário completo (mês, clube, jogos, leilão/mercado) aparece embaixo dos confrontos na tela Jogos. Links `#/calendario` e `#/calendario/AAAA-MM` abrem `#/jogos` e rolam até essa seção. O filtro de competição em Jogos passou a ser um select, como na Estatísticas (sem a opção Todas). A Tabela continua com as setas. Cache e3-v42.

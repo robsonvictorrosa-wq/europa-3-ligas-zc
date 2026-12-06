@@ -2,7 +2,7 @@
 (function(){
 // Entrada no app (abrir site, PWA, recarregar, login): sempre o menu de quadros. hashchange depois disso segue normal.
 {const h=location.hash;if(h!=='#/'&&h!=='#'&&h!==''&&h!=='#/inicio')history.replaceState(null,'',location.pathname+location.search+'#/');}
-const TABS=[['','🏠','Menu'],['escalacao','📋','Escalação'],['evolucao','📈','Evolução'],['tabela','📑','Tabela'],['jogos','⚽','Jogos'],['calendario','📅','Calendário'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['mercado','🛒','Mercado'],['leilao','🔨','Leilão'],['clubes','💰','Clubes e verbas'],['central','⚙️','Central da liga',1]];
+const TABS=[['','🏠','Menu'],['escalacao','📋','Escalação'],['evolucao','📈','Evolução'],['tabela','📑','Tabela'],['jogos','⚽','Jogos'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['mercado','🛒','Mercado'],['leilao','🔨','Leilão'],['clubes','💰','Clubes e verbas'],['central','⚙️','Central da liga',1]];
 let OV=null;const R=()=>`/rooms/${ROOM}`;
 const POSC={GOL:'#C62828',GK:'#C62828',ZAG:'#E65100',CB:'#E65100',LD:'#E65100',LE:'#E65100',RB:'#E65100',LB:'#E65100',ADE:'#E65100',ADD:'#E65100',VOL:'#2E9E4F',CDM:'#2E9E4F',MC:'#2E9E4F',CM:'#2E9E4F',MEI:'#2E9E4F',CAM:'#2E9E4F',ME:'#2E9E4F',MD:'#2E9E4F',LM:'#2E9E4F',RM:'#2E9E4F',PE:'#FFFFFF',PD:'#FFFFFF',LW:'#FFFFFF',RW:'#FFFFFF',ATA:'#FFFFFF',ST:'#FFFFFF',SA:'#FFFFFF',CF:'#FFFFFF',CA:'#FFFFFF'};
 const pc=p=>POSC[p]||'#6B6B6B';
@@ -44,8 +44,7 @@ async function inicio(){if(!await need(''))return;
   <div class="tile photo t-vis"><div class="mark"><img src="/logo-art.jpg" alt="ZC Super Modo Carreira League"></div></div>
   <a class="tile t-evo" href="#/evolucao"><h2>Evolução</h2><p>Progresso do elenco.</p></a>
   <a class="tile t-tab" href="#/tabela"><h2>Tabela</h2><p>Classificação e forma recente.</p></a>
-  <a class="tile t-jog" href="#/jogos"><h2>Jogos</h2><p>Rodadas e confrontos.</p></a>
-  <a class="tile t-cal" href="#/calendario"><h2>Calendário</h2><p>Jogos do seu time no mês.</p></a>
+  <a class="tile t-jog" href="#/jogos"><h2>Jogos</h2><p>Rodadas, confrontos e o calendário do seu time.</p></a>
   <a class="tile t-chave" href="#/chaveamento"><h2>Chaveamento</h2><p>Copas, Champions e Europa League.</p></a>
   <a class="tile t-est" href="#/estatisticas"><h2>Estatísticas</h2><p>Gols, notas e artilharia.</p></a>
   <a class="tile t-merc" href="#/mercado"><h2>Mercado</h2><p>Propostas, observações e contratações.</p></a>
@@ -87,6 +86,8 @@ function compTabs(page,cp){return `<div class="cf-tabs" role="tablist">${COMPS_U
 
 window.zSel=(d,page)=>{const L=compsList();let i=L.findIndex(x=>x.key===(sessionStorage.zSel||''));if(i<0)i=0;sessionStorage.zSel=L[(i+d+L.length)%L.length].key;if(page==='tabela')tabela();else if(page==='jogos')jogos();else estatisticas();};
 function compBar(page){const c=curComp();return `<div class="csel"><button type="button" class="csel-btn" onclick="zSel(-1,'${page}')" aria-label="Campeonato anterior">◀</button><div class="csel-name">${esc(c.name)}</div><button type="button" class="csel-btn" onclick="zSel(1,'${page}')" aria-label="Próximo campeonato">▶</button></div>`;}
+function jogCompSelect(){const L=compsList();const cp=curComp();return `<select class="est-comp" style="width:100%" onchange="JOGCOMP(this.value)" aria-label="Competição">${L.map(x=>`<option value="${x.key}" ${cp.key===x.key?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;}
+window.JOGCOMP=k=>{sessionStorage.zSel=k;jogos();};
 function drawBracket(d){const _ck=`<a class="btn sec" style="margin:4px 0 12px" href="#/chaveamento/${sessionStorage.zSel&&/^(cup-(pl|ll|sa)|ucl|el)$/.test(sessionStorage.zSel)?sessionStorage.zSel:'cup-pl'}">🏆 Ver chaveamento (caminho até a final)</a>`;return _ck+drawBracket0(d);}
 function drawBracket0(d){if(!d||!d.stages||!d.stages.length)return `<div class="card empty">O chaveamento desta fase ainda não foi definido. Ele aparece quando a fase anterior termina.</div>`;
  const order=['prelim','playoff','r16','qf','sf','final'];const stages=[...d.stages].sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
@@ -95,18 +96,19 @@ function drawBracket0(d){if(!d||!d.stages||!d.stages.length)return `<div class="
  return champ+stages.map(s=>`<h3 class="bk-st">${esc(s.name)}</h3><div class="bk-grid">${s.ties.map(t=>`<div class="card bk-tie">${t.legs.map(l=>`<div class="bk-leg"${l.id?` onclick="location.hash='#/jogo/${l.id}'" style="cursor:pointer"`:''}><span class="bk-side">${badge(l.home_name)} <span class="nm">${esc(l.home_name)}</span></span><b class="bk-sc">${l.played?`${l.hg} × ${l.ag}`:'×'}</b><span class="bk-side r"><span class="nm">${esc(l.away_name)}</span> ${badge(l.away_name)}</span><span class="sub bk-lab">${l.leg===2?'volta':l.leg===1?'ida':''}${l.pens?' · pên. '+l.pens:''}</span></div>`).join('')}${agg(t.legs)}${t.winner_name?`<div class="bk-win">➡️ ${esc(t.winner_name)}</div>`:''}</div>`).join('')}</div>`).join('');
 }
 
+async function finishJogos(h){const cal=await calHtml(sessionStorage.zCalYm||'');app.innerHTML=h+cal;if(sessionStorage.zCalScroll){sessionStorage.removeItem('zCalScroll');const el=document.getElementById('z-calendario');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}}
 async function jogos(sel){if(!await need('jogos'))return;const cp=curComp(),mc=myClub(),my=mc&&mc.id;
- let h=`<h2>⚽ Jogos</h2>${compBar('jogos')}`;
- if(cp.mode==='bracket'){if(!cp.id){app.innerHTML=h+empty('Temporada não iniciada','O chaveamento da copa aparece quando a temporada começa.');return;}let d;try{d=await get(`${R()}/comp/${cp.id}/bracket`)}catch(e){app.innerHTML=h+empty('Erro ao carregar o chaveamento',esc(e.message));return;}app.innerHTML=h+drawBracket(d);return;}
+ let h=`<h2>⚽ Jogos</h2>${jogCompSelect()}`;
+ if(cp.mode==='bracket'){if(!cp.id){return finishJogos(h+empty('Temporada não iniciada','O chaveamento da copa aparece quando a temporada começa.'));}let d;try{d=await get(`${R()}/comp/${cp.id}/bracket`)}catch(e){return finishJogos(h+empty('Erro ao carregar o chaveamento',esc(e.message)));}return finishJogos(h+drawBracket(d));}
  const render=gs=>{const list=[...gs].sort((a,b)=>(b.home===my||b.away===my)-(a.home===my||a.away===my));return list.length?`<div class="zg">${list.map(m=>{const me=my&&(m.home===my||m.away===my);return `<div class="mc" ${m.id?`onclick="location.hash='#/jogo/${m.id}'" style="cursor:pointer;${me?'outline:2px solid #E5E7EB':''}"`:me?'style="outline:2px solid #E5E7EB"':''}><div class="tm">${badge(m.home_name)}<span class="nm">${esc(m.home_name)}</span></div><div class="sc">${m.played?`${m.hg} × ${m.ag}`:'×'}<span class="st">${m.played?'Encerrado'+(m.pens?' (pên.)':''):'Agendado'}</span></div><div class="tm r"><span class="nm">${esc(m.away_name)}</span>${badge(m.away_name)}</div></div>`}).join('')}</div>`:empty('Confrontos a definir','Esta fase depende da classificação.');};
- if(!cp.id){let d;try{d=await zfx()}catch(e){app.innerHTML=h+empty('Erro ao carregar os jogos',esc(e.message));return;}
+ if(!cp.id){let d;try{d=await zfx()}catch(e){return finishJogos(h+empty('Erro ao carregar os jogos',esc(e.message)));}
   const rs=(d.rounds||[]).map(x=>({...x,games:(x.games||[]).filter(g=>!g.league_key||g.league_key===cp.league_key||(cp.kind==='ucl'&&g.comp_kind==='ucl')||(cp.kind==='el'&&g.comp_kind==='el'))}));
   let r=+sel;if(!r){const nx=rs.find(x=>x.games.length&&x.games.some(g=>!g.played));r=nx?nx.round:1}
   const cur=rs[r-1]||{games:[]};const lab=x=>(x.label||((x.stage==='league'?`Rodada ${x.round}`:(STG[x.stage]||x.stage))));
   h+=`<select onchange="location.hash='#/jogos/'+this.value" style="width:100%;margin-bottom:10px">${rs.map(x=>`<option value="${x.round}" ${x.round===r?'selected':''}>${lab(x)} – ${x.at?brt(x.at):''}</option>`).join('')}</select>`;
   h+=`<p class="sub" style="font-size:13px">${lab(cur)}${cur.at?' · '+brt(cur.at)+' (horário de Brasília)':''}</p>`+render(cur.games||[]);
-  app.innerHTML=h;return;}
- let d;try{d=await get(`${R()}/comp/${cp.id}/fixtures?all=1`)}catch(e){app.innerHTML=h+empty('Erro ao carregar os jogos',esc(e.message));return;}
+  return finishJogos(h);}
+ let d;try{d=await get(`${R()}/comp/${cp.id}/fixtures?all=1`)}catch(e){return finishJogos(h+empty('Erro ao carregar os jogos',esc(e.message)));}
  const ms=d.matches||[],lp=ms.filter(m=>(m.stage||'league')==='league'),ko=ms.filter(m=>(m.stage||'league')!=='league');
  const rounds=[...new Set(lp.map(m=>m.round))].sort((a,b)=>a-b);
  let r=+sel;if(!r){const nx=lp.find(g=>!g.played);r=nx?nx.round:(rounds[0]||1);}
@@ -114,7 +116,7 @@ async function jogos(sel){if(!await need('jogos'))return;const cp=curComp(),mc=m
  if(rounds.length)h+=`<select onchange="location.hash='#/jogos/'+this.value" style="width:100%;margin-bottom:10px">${rounds.map(n=>`<option value="${n}" ${n===r?'selected':''}>Rodada ${n} · fase de liga</option>`).join('')}</select><p class="sub" style="font-size:13px">Rodada ${r} da fase de liga</p>`+render(cur);
  else if(!ko.length)h+=empty('Confrontos a definir','Os jogos aparecem quando a temporada começa.');
  if(cp.mode==='table+bracket'||ko.length){let br;try{br=await get(`${R()}/comp/${cp.id}/bracket`)}catch(e){}if(br)h+=`<h2 style="margin-top:22px">Chaveamento</h2>`+drawBracket(br);}
- app.innerHTML=h}
+ return finishJogos(h);}
 let TBc={},TBt=0,TBview='geral';
 
 const TB_VIEWS=[['geral','Geral'],['home','Em casa'],['away','Fora'],['turno1','1º turno'],['turno2','2º turno']];
@@ -457,23 +459,25 @@ window.zPenAdd=async()=>{const club_id=+(document.getElementById('zpenclub')?.va
 window.zPenRem=async id=>{if(!confirm('Remover esta punição?'))return;try{await post(R()+'/zc/admin/penalties/'+id+'/remove',{});central();}catch(e){alert(e.message)}};
 
 
-async function zCalendario(ym){if(!await need('calendario'))return;
+async function calHtml(ym){
  const qid=sessionStorage.zCalClub||'';
- let d;try{d=await get(`${R()}/zc/calendar${qid?'?club_id='+qid:''}`)}catch(e){app.innerHTML=empty('Erro ao carregar o calendário',esc(e.message));return;}
- if(d.needs_club&&!d.admin){app.innerHTML=noClub();return;}
+ let d;try{d=await get(`${R()}/zc/calendar${qid?'?club_id='+qid:''}`)}catch(e){return `<section id="z-calendario">${empty('Erro ao carregar o calendário',esc(e.message))}</section>`;}
+ const wrap=inner=>`<section id="z-calendario">${inner}</section>`;
+ if(d.needs_club&&!d.admin)return wrap(noClub());
  const ymd=iso=>{try{return new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})}catch(e){return ''}};
  const pick=d.admin?`<label class="cal-pick"><span>Clube</span><select onchange="zCalClub(this.value)">${(d.clubs||[]).map(c=>`<option value="${c.id}" ${d.club&&c.id===d.club.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`:'';
- if(d.needs_club){app.innerHTML=`<h2>📅 Calendário</h2><div class="card"><p class="sub" style="margin-top:0">Escolha um clube para ver os jogos da temporada.</p>${pick}</div>`;return;}
+ if(d.needs_club)return wrap(`<h2>📅 Calendário</h2><div class="card"><p class="sub" style="margin-top:0">Escolha um clube para ver os jogos da temporada.</p>${pick}</div>`);
  const byDay={};for(const g of d.games||[]){if(!g.at)continue;const k=ymd(g.at);(byDay[k]??=[]).push(g);}
  const winDay={};
  const span=(a,b,w)=>{if(!a||!b)return;let t=new Date(a+'T12:00:00-03:00'),end=new Date(b+'T12:00:00-03:00');for(;t<=end;t=new Date(t.getTime()+864e5)){const k=t.toISOString().slice(0,10);(winDay[k]??=[]).push(w);}};
  for(const w of d.windows||[])span(ymd(w.auction_start||w.market_open),ymd(w.market_close),w);
  const months=Object.keys(byDay).sort();
- let start=ym||'';
+ let start=ym||sessionStorage.zCalYm||'';
  if(!/^\d{4}-\d{2}$/.test(start)){
   const nxt=(d.games||[]).find(g=>g.at&&!g.played)||(d.games||[]).find(g=>g.at);
   start=nxt?ymd(nxt.at).slice(0,7):(months[0]||new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}).slice(0,7));
  }
+ sessionStorage.zCalYm=start;
  const [Y,M]=start.split('-').map(Number);
  const shift=(y,m,d)=>{const dt=new Date(Date.UTC(y,m-1+d,1));return dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0');};
  const prev=shift(Y,M,-1),next=shift(Y,M,1);
@@ -499,13 +503,15 @@ async function zCalendario(ym){if(!await need('calendario'))return;
   }).join('')}</div>`;};
  const nodate=!(d.start_set)&& (d.games||[]).some(g=>!g.at);
  const list=nodate?`<div class="card warn"><b>O administrador ainda não definiu a data de início.</b><p class="sub" style="margin:4px 0 0">Os jogos já estão no calendário e ganham dia e hora quando a agenda for ligada.</p></div><div class="cal-list">${(d.games||[]).map(g=>`<div class="cal-li"><span class="sub">Jornada ${g.matchday||'—'}</span> <b>${g.venue==='H'?'Casa':'Fora'}</b> · ${esc(g.comp||'')} · ${esc(g.opp_name||'')}</div>`).join('')}</div>`:'';
- app.innerHTML=`<div class="cal-wrap"><div class="cal-head"><h2>📅 Calendário</h2>${pick}</div>
-  <div class="cal-nav"><button type="button" class="csel-btn" onclick="location.hash='#/calendario/${prev}'" aria-label="Mês anterior">◀</button><div class="cal-mo">${esc(title)}</div><button type="button" class="csel-btn" onclick="location.hash='#/calendario/${next}'" aria-label="Próximo mês">▶</button></div>
+ return wrap(`<div class="cal-wrap"><div class="cal-head"><h2>📅 Calendário</h2>${pick}</div>
+  <div class="cal-nav"><button type="button" class="csel-btn" onclick="zCalMonth('${prev}')" aria-label="Mês anterior">◀</button><div class="cal-mo">${esc(title)}</div><button type="button" class="csel-btn" onclick="zCalMonth('${next}')" aria-label="Próximo mês">▶</button></div>
   ${d.club?`<p class="sub cal-club">${esc(d.club.name)} · Temporada ${d.season||''}</p>`:''}
   ${nodate?list:`<div class="cal-grid"><div class="cal-wd">${['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(x=>`<span>${x}</span>`).join('')}</div><div class="cal-body">${cells.map(cell).join('')}</div></div>
-  <div class="cal-leg"><span class="ck-league">Liga</span><span class="ck-ucl">Champions</span><span class="ck-el">Europa League</span><span class="ck-cup">Copa</span><span class="cal-w">Leilão / mercado</span></div>`}</div>`;}
+  <div class="cal-leg"><span class="ck-league">Liga</span><span class="ck-ucl">Champions</span><span class="ck-el">Europa League</span><span class="ck-cup">Copa</span><span class="cal-w">Leilão / mercado</span></div>`}</div>`);}
+async function zCalendario(ym){if(ym&&/^\d{4}-\d{2}$/.test(String(ym)))sessionStorage.zCalYm=ym;sessionStorage.zCalScroll='1';if((location.hash||'').startsWith('#/jogos'))return jogos();location.hash='#/jogos';}
 window.zCalendario=zCalendario;
-window.zCalClub=id=>{sessionStorage.zCalClub=id;location.hash='#/calendario';if((location.hash.slice(1)||'')==='/calendario')zCalendario();};
+window.zCalMonth=ym=>{sessionStorage.zCalYm=ym;sessionStorage.zCalScroll='1';jogos();};
+window.zCalClub=id=>{sessionStorage.zCalClub=id;sessionStorage.zCalScroll='1';if((location.hash||'').startsWith('#/jogos'))jogos();else location.hash='#/jogos';};
 
 // ---------- roteador ----------
 window.mercado=sub=>sub==='propostas'?(location.hash==='#/negociacoes'?negociacoes():location.hash='#/negociacoes'):zMercado(sub);
@@ -523,7 +529,7 @@ window.zSaveShirts=async()=>{const numbers=[];document.querySelectorAll('input[i
 
 const old=window.route;
 window.route=function(){try{closeM()}catch(e){}scrollTo(0,0);const m=(location.hash.slice(1)||'/').split('/');const t=m[1]||'';
- const map={'':inicio,inicio,campeonato:()=>{if(m[2]&&typeof COMPS_UI!=='undefined'&&COMPS_UI.some(x=>x.key===m[2]))sessionStorage.zSel=m[2];location.hash='#/jogos';},mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>zCalendario(m[2]),tabela:()=>tabela(m[2]),chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes:()=>{location.hash='#/clubes/premiacoes'},clubes:()=>clubes(m[2]),evolucao,central};
+ const map={'':inicio,inicio,campeonato:()=>{if(m[2]&&typeof COMPS_UI!=='undefined'&&COMPS_UI.some(x=>x.key===m[2]))sessionStorage.zSel=m[2];location.hash='#/jogos';},mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>{if(m[2]&&/^\d{4}-\d{2}$/.test(m[2]))sessionStorage.zCalYm=m[2];sessionStorage.zCalScroll='1';location.hash='#/jogos';},tabela:()=>tabela(m[2]),chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes:()=>{location.hash='#/clubes/premiacoes'},clubes:()=>clubes(m[2]),evolucao,central};
  if(t==='ligas'){chrome('');return salas();}
  const OKOLD=['jogo','matamata','bolao','artilharia','como-funciona','clube'];
  if(!map[t]&&!OKOLD.includes(t))return location.hash='#/';
