@@ -2,7 +2,7 @@
 (function(){
 // Entrada no app (abrir site, PWA, recarregar, login): sempre o menu de quadros. hashchange depois disso segue normal.
 {const h=location.hash;if(h!=='#/'&&h!=='#'&&h!==''&&h!=='#/inicio')history.replaceState(null,'',location.pathname+location.search+'#/');}
-const TABS=[['','🏠','Menu'],['campeonato','🏆','Campeonato'],['mercado','🛒','Mercado'],['escalacao','📋','Escalação'],['jogos','⚽','Jogos'],['calendario','📅','Calendário'],['tabela','📑','Tabela'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['leilao','🔨','Leilão'],['premiacoes','🥇','Premiações'],['clubes','💰','Clubes e verbas'],['evolucao','📈','Evolução'],['central','⚙️','Central da liga',1]];
+const TABS=[['','🏠','Menu'],['mercado','🛒','Mercado'],['escalacao','📋','Escalação'],['jogos','⚽','Jogos'],['calendario','📅','Calendário'],['tabela','📑','Tabela'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['leilao','🔨','Leilão'],['premiacoes','🥇','Premiações'],['clubes','💰','Clubes e verbas'],['evolucao','📈','Evolução'],['central','⚙️','Central da liga',1]];
 let OV=null;const R=()=>`/rooms/${ROOM}`;
 const POSC={GOL:'#C62828',GK:'#C62828',ZAG:'#E65100',CB:'#E65100',LD:'#E65100',LE:'#E65100',RB:'#E65100',LB:'#E65100',ADE:'#E65100',ADD:'#E65100',VOL:'#2E9E4F',CDM:'#2E9E4F',MC:'#2E9E4F',CM:'#2E9E4F',MEI:'#2E9E4F',CAM:'#2E9E4F',ME:'#2E9E4F',MD:'#2E9E4F',LM:'#2E9E4F',RM:'#2E9E4F',PE:'#FFFFFF',PD:'#FFFFFF',LW:'#FFFFFF',RW:'#FFFFFF',ATA:'#FFFFFF',ST:'#FFFFFF',SA:'#FFFFFF',CF:'#FFFFFF',CA:'#FFFFFF'};
 const pc=p=>POSC[p]||'#6B6B6B';
@@ -40,7 +40,6 @@ async function inicio(){if(!await need(''))return;
  const phase=esc(OV.phase||'Temporada'),season=OV.room?.season||1;
  app.innerHTML=`<div class="kicker">Europa 3 Ligas · Temporada ${season} · ${phase}</div>${!OV.me?.club_id&&!OV.admin?'<div class="card waitbox"><b>Aguardando o admin definir seu time</b><p class="sub" style="margin:4px 0 0">Sua conta está criada. Assim que o administrador escolher o seu clube na Central da liga, ele aparece aqui.</p></div>':''}
  <div class="mosaic">
-  <a class="tile sel t-camp" href="#/campeonato"><h2>Campeonato</h2><p>Liga, fase atual e simulação da temporada.</p></a>
   <div class="tile photo t-vis"><div class="mark"><img src="/logo-art.jpg" alt="ZC Super Modo Carreira League"></div></div>
   <a class="tile t-merc" href="#/mercado"><h2>Mercado</h2><p>Propostas, observações e contratações.</p></a>
   <a class="tile t-esc" href="#/escalacao"><h2>Escalação</h2><p>Titulares, banco e tática.</p></a>
@@ -53,31 +52,6 @@ async function inicio(){if(!await need(''))return;
   <a class="tile t-clu" href="#/clubes"><h2>Clubes e verbas</h2><p>Os ${FMT().n_clubs} clubes e as caixas.</p></a>
   <a class="tile t-evo" href="#/evolucao"><h2>Evolução</h2><p>Progresso do elenco.</p></a>
  </div>`;}
-
-// ---------- CAMPEONATO ----------
-async function campeonato(sel,roundKey){if(!await need('campeonato'))return;const c=OV.comp,mc=myClub();if(sel&&COMPS_UI.some(x=>x.key===sel))sessionStorage.zSel=sel;else if(sel&&/^\d+$/.test(sel)&&!roundKey)roundKey=sel;
- let h=`<div class="hero"><div class="kick">Europa 3 Ligas · Temporada ${OV.room.season||1}</div><h1>${esc(OV.phase)}</h1><p>${FMT().n_clubs} clubes: Premier League e La Liga com 38 rodadas, Serie A com 34. Champions e Europa League com ${FMT().europe_n||29} clubes: top ${FMT().direct} direto às oitavas; ${FMT().playin_from}º–${FMT().playin_to}º disputam os playoffs (ida e volta); 25º–29º eliminados. ${mc?`Você comanda <b>${esc(mc.name)}</b>.`:''}</p>`;
- if(!c){h+=OV.admin?`<a class="btn" href="#/central">Central da liga: definir clubes e iniciar temporada</a>`:`<p>${mc?'Aguardando os administradores iniciarem a temporada.':'Aguardando o admin definir seu time.'}</p>`;h+=calBox()+'</div>';app.innerHTML=h+`<div class="z3"><div class="stat"><span>Clubes</span><b>${FMT().n_clubs}</b></div><div class="stat"><span>Técnicos</span><b>${OV.managers.filter(m=>m.club_id).length}</b></div><div class="stat"><span>Verba</span><b>€ 0 a € 1 bi</b></div></div>`;return}
- h+=`<div style="display:flex;gap:8px;flex-wrap:wrap">${OV.admin?`<button class="btn" onclick="zSim()">▶ Simular próxima etapa</button>`:`<button class="btn sec" onclick="post('${R()}/ready',{}).then(route)">✋ Marcar pronto</button>`}<a class="btn sec" href="#/escalacao">Escalação</a></div>${calBox()}</div><div id="zwarn"></div>`;
- if(OV.admin&&OV.room?.status==='finished')h+=`<div class="card warn" style="margin-bottom:12px"><div class="kick">Temporada encerrada</div><p style="margin:6px 0">Só administradores veem isto: começar a próxima temporada ou resetar esta do zero.</p><a class="btn green" href="#/central">Abrir o painel da temporada</a></div>`;
- if(c.current_round===0)h+=`<div class="card warn" style="margin-bottom:12px"><div class="kick">Antes da janela</div><p style="margin:6px 0 0">O mercado está ${OV.window?.open?'<b class="ok">aberto</b>':'<b class="no">fechado</b>'}. Monte o elenco e garanta a <b>meta do onze</b>: pelo menos ${OV.meta_need} titulares contratados por você.</p></div>`+preBox();
- const tot=(OV.managers||[]).filter(m=>m.club_id).length;h+=`<div class="z3" style="margin-bottom:14px"><div class="stat"><span>Etapa</span><b>${Math.min(c.current_round+1,c.rounds_total||58)}/${c.rounds_total||58}</b></div><div class="stat"><span>Técnicos</span><b>${tot}</b></div><div class="stat"><span>Mercado</span><b>${OV.cal?.state==='auction'?'Leilão':OV.window?.open?'Aberto':'Fechado'}</b></div></div>`;
- const cp=curComp();
- let fx={matches:[],plan:[]};try{if(cp.id)fx=await get(`${R()}/comp/${cp.id}/fixtures?all=1`);}catch(e){}
- let zrounds=[];try{zrounds=(await zfx()).rounds||[];}catch(e){}
- const plan=fx.plan&&fx.plan.length?fx.plan:[];
- const steps=stepsOf(cp,plan,zrounds);
- let key=roundKey?String(roundKey):'';
- if(!steps.some(s=>s.key===key)){const ms=fx.matches||[];const nx=steps.find(s=>ms.some(m=>s.pick(m)&&!m.played));key=nx?nx.key:(steps[0]&&steps[0].key||'');}
- const cur=steps.find(s=>s.key===key)||steps[0];
- const list=cur?(fx.matches||[]).filter(cur.pick):[];
- h+=`<h2>Central de confrontos</h2>${compTabs('campeonato',cp)}`;
- if(steps.length)h+=`<select onchange="location.hash='#/campeonato/${cp.key}/'+this.value" style="width:100%;margin-bottom:10px">${steps.map(s=>`<option value="${s.key}" ${s.key===key?'selected':''}>${esc(s.label)}</option>`).join('')}</select>`;
- h+=list.length?`<div class="zg">${list.map(m=>`<div class="mc" onclick="location.hash='#/jogo/${m.id}'" style="cursor:pointer"><div class="tm">${badge(m.home_name)}<span class="nm">${esc(m.home_name)}${m.home_mgr?` <span class="tag">${esc(m.home_mgr)}</span>`:''}</span></div><div class="sc">${m.played?`${m.hg} × ${m.ag}`:'×'}<span class="st">${m.played?'Encerrado'+(m.pens?' (pên.)':''):'Agendado'}</span></div><div class="tm r"><span class="nm">${m.away_mgr?`<span class="tag">${esc(m.away_mgr)}</span> `:''}${esc(m.away_name)}</span>${badge(m.away_name)}</div></div>`).join('')}</div>`:empty('Sem jogos',cur?'Nenhum confronto definido para esta fase ainda.':'Nenhum confronto definido ainda.');
- if(cp.kind==='cup'){h+=`<p class="sub" style="margin-top:12px"><a href="#/chaveamento/${cp.key}">Ver o chaveamento</a></p>`;}
- else if(cp.id){try{const t=await get(`${R()}/comp/${cp.id}/table`);const _sl=(FMT().ucl_slots&&FMT().ucl_slots[cp.league_key])||10;const _ncl=(FMT().league_rounds&&FMT().league_rounds[cp.league_key])||38;const legend=cp.kind==='league'?`<span style="color:#E5E7EB">■</span> 1º–${_sl}º Champions League · <span style="color:#9CA3AF">■</span> ${_sl+1}º–${_ncl}º Europa League`:(cp.kind==='ucl'||cp.kind==='el'?`<span style="color:#E5E7EB">■</span> 1º–8º direto às oitavas · <span style="color:#9CA3AF">■</span> 9º–24º jogam a repescagem`:'');h+=`<h2 style="margin-top:20px">Classificação · ${esc(cp.name)}</h2><div class="tw"><table><tr><th>#</th><th>Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr>${t.rows.map((x,i)=>`<tr class="${x.zone==='ucl'||x.zone==='r16'||x.zone==='oitavas'?'zone-o':x.zone==='el'||x.zone==='playin'||x.zone==='playoff'?'zone-p':''}"><td>${i+1}</td><td style="display:flex;align-items:center;gap:6px">${badge(x.name)} ${esc(x.name)}${x.manager?` <span class="tag">${esc(x.manager)}</span>`:''}</td><td><b>${x.pts}</b>${x.penalty?`<div class="no" style="font-size:11px">-${x.penalty} pts (punição)</div>`:''}</td><td>${x.j}</td><td>${x.v}</td><td>${x.e}</td><td>${x.d}</td><td>${x.gp-x.gc}</td></tr>`).join('')}</table></div><p class="sub" style="font-size:12px">${legend}</p>`}catch(e){}}
-
- app.innerHTML=h;}
 
 // ---------- JOGOS / TABELA ----------
 let FX=null,FXt=0;async function zfx(){if(!FX||Date.now()-FXt>60e3){FX=await get(R()+'/zc/fixtures');FXt=Date.now()}return FX}
@@ -547,7 +521,7 @@ window.zSaveShirts=async()=>{const numbers=[];document.querySelectorAll('input[i
 
 const old=window.route;
 window.route=function(){try{closeM()}catch(e){}scrollTo(0,0);const m=(location.hash.slice(1)||'/').split('/');const t=m[1]||'';
- const map={'':inicio,inicio,campeonato:()=>campeonato(m[2],m[3]),mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>zCalendario(m[2]),tabela:()=>tabela(m[2]),chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes,clubes,evolucao,central};
+ const map={'':inicio,inicio,campeonato:()=>{if(m[2]&&typeof COMPS_UI!=='undefined'&&COMPS_UI.some(x=>x.key===m[2]))sessionStorage.zSel=m[2];location.hash='#/jogos';},mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>zCalendario(m[2]),tabela:()=>tabela(m[2]),chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes,clubes,evolucao,central};
  if(t==='ligas'){chrome('');return salas();}
  const OKOLD=['jogo','matamata','bolao','artilharia','como-funciona','clube'];
  if(!map[t]&&!OKOLD.includes(t))return location.hash='#/';

@@ -121,3 +121,7 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 ## 05/12/2026 – Só o Over por setor na tela (Robson)
 - Depois do recarregar, o Over por setor ficou certo. A pedido ("deixa só o primeiro"), a linha "Força por setor / força no motor" sai de todas as telas (jogo agendado, jogo jogado, Escalação). O motor de simulação não muda; só some da interface.
 - O app recarrega sozinho quando entra uma versão nova do service worker (`pwa.js` + `skipWaiting`/`clients.claim` já existentes), para o iPhone não ficar na tela antiga. Cache e3-v37.
+
+## 06/12/2026 – Remove a aba Campeonato (Robson)
+- A aba e o quadro do Menu saíram: jogos ficam em Jogos, classificação em Tabela, simular na Central da liga, pré-temporada no Mercado e copas no Chaveamento.
+- Links antigos `#/campeonato` (e `#/campeonato/pl` etc.) abrem `#/jogos`, guardando a competição se vier na URL. Funções auxiliares (calBox, preBox, compTabs, stepsOf, curComp, zSim) continuam, porque outras telas usam. Cache e3-v38.

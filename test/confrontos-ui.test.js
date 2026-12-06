@@ -61,5 +61,8 @@ assert.ok(cup[0].label.startsWith('Preliminar · ida'));
 assert.ok(cup.every(s=>!String(s.label).includes('undefined')));
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v37'/);
-console.log('ok: filtro da Central de confrontos, rótulos Rodada/Jornada sem undefined, cache e3-v37');
+assert.ok(!js.includes("['campeonato','🏆','Campeonato']"),'aba Campeonato saiu das TABS');
+assert.ok(!js.includes('t-camp') && !js.includes('href="#/campeonato"'),'quadro Campeonato saiu do Menu');
+assert.ok(js.includes("location.hash='#/jogos'"),'rota campeonato redireciona para #/jogos');
+assert.match(sw,/const V='e3-v38'/);
+console.log('ok: filtro da Central de confrontos, aba Campeonato removida (redirect #/jogos), cache e3-v38');
