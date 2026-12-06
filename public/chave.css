@@ -43,7 +43,7 @@
 .ck-poster.preview .ck-br,.ck-poster.preview .ck-mob section,.ck-poster.preview .ck-pre-grid{opacity:.92}
 /* desktop: chave dos dois lados convergindo para o centro */
 .ck-scroll{overflow-x:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;margin-top:8px;padding-bottom:4px}
-.ck-br{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) minmax(200px,1.25fr) repeat(3,minmax(150px,1fr));gap:0 18px;min-width:1160px;max-width:1500px;margin:0 auto}
+.ck-br{display:grid;grid-template-columns:repeat(3,minmax(164px,1fr)) minmax(190px,1.1fr) repeat(3,minmax(164px,1fr));gap:0 12px;min-width:1250px;max-width:1500px;margin:0 auto}
 .ck-col{display:flex;flex-direction:column}
 .ck-h{text-align:center;font-family:Oswald,Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.1em;font-weight:800;font-size:13px;color:var(--ckyel);margin-bottom:6px}
 .ck-body{flex:1;display:flex;flex-direction:column;min-height:560px}
@@ -73,5 +73,6 @@
 }
 @media(min-width:761px){
  .ck-poster{width:min(1640px,calc(100vw - 32px));margin-left:calc((100% - min(1640px,calc(100vw - 32px)))/2);border-radius:18px;border:1px solid rgba(212,175,55,.22)}
- .ck-br{grid-template-columns:repeat(3,minmax(150px,1fr)) minmax(230px,1.35fr) repeat(3,minmax(150px,1fr))}
+ .ck-br{grid-template-columns:repeat(3,minmax(164px,1fr)) minmax(200px,1.15fr) repeat(3,minmax(164px,1fr))}
+ .ck-col .ck-seed{display:none}
 }
