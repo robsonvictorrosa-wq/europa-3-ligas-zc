@@ -33,6 +33,8 @@ assert.strictEqual(P.ledgerText(2e6,0,2e6,'Spurs'),'Prêmio empate vs Spurs');
 assert.strictEqual(P.ledgerText(-3e6,3e6,0,'Spurs'),'Estorno do prêmio vs Spurs');
 assert.strictEqual(P.ledgerText(-1e6,3e6,2e6,'Spurs'),'Ajuste de prêmio vs Spurs');
 assert.strictEqual(P.ledgerText(5e6,0,5e6,'Spurs',{win:5e6,draw:2e6},'Champions League'),'Prêmio vitória vs Spurs · Champions League');
+assert.strictEqual(P.ledgerText(2e6,3e6,5e6,'Spurs',undefined,'Champions League'),'Ajuste prêmio Champions League (regra nova) vs Spurs');
+assert.strictEqual(P.ledgerText(1e6,3e6,4e6,'Spurs',undefined,'Europa League'),'Ajuste prêmio Europa League (regra nova) vs Spurs');
 // plano "a seco": jogos já pagos (várias competições, ver nulo) não geram nenhum ajuste
 {
   const old=[{id:1,home:1,away:2,hg:2,ag:0,played:true,kind:'ucl',prize_paid:true,prize_ver:null,prize_home:3e6,prize_away:0},
@@ -81,13 +83,14 @@ async function openDb(){
   const {pool,close}=await openDb();
   try{
     await (pool.exec||pool.query).call(pool,`
-      CREATE TABLE rooms(id SERIAL PRIMARY KEY,code TEXT,season INT);
+      CREATE TABLE rooms(id SERIAL PRIMARY KEY,code TEXT,season INT,version INT NOT NULL DEFAULT 0);
       CREATE TABLE competitions(id SERIAL PRIMARY KEY,room_id INT REFERENCES rooms(id) ON DELETE CASCADE,season INT,name TEXT,kind TEXT);
-      CREATE TABLE matches(id SERIAL PRIMARY KEY,comp_id INT REFERENCES competitions(id) ON DELETE CASCADE,home INT,away INT,hg INT,ag INT,played BOOLEAN NOT NULL DEFAULT false,pens TEXT,stage TEXT NOT NULL DEFAULT 'league',leg INT NOT NULL DEFAULT 0,tie INT,winner INT,prize_paid BOOLEAN,prize_home BIGINT NOT NULL DEFAULT 0,prize_away BIGINT NOT NULL DEFAULT 0,prize_ver INT,adv_done BOOLEAN);
+      CREATE TABLE matches(id SERIAL PRIMARY KEY,comp_id INT REFERENCES competitions(id) ON DELETE CASCADE,home INT,away INT,hg INT,ag INT,played BOOLEAN NOT NULL DEFAULT false,pens TEXT,stage TEXT NOT NULL DEFAULT 'league',leg INT NOT NULL DEFAULT 0,tie INT,winner INT,prize_paid BOOLEAN,prize_home BIGINT NOT NULL DEFAULT 0,prize_away BIGINT NOT NULL DEFAULT 0,prize_ver INT,adv_done BOOLEAN,round INT);
       CREATE TABLE room_clubs(room_id INT,club_id INT,budget BIGINT,PRIMARY KEY(room_id,club_id));
       CREATE TABLE club_ledger(id SERIAL PRIMARY KEY,room_id INT,club_id INT,match_id INT,amount BIGINT,kind TEXT,text TEXT,created_at TIMESTAMPTZ DEFAULT now(),ukey TEXT);
       CREATE UNIQUE INDEX club_ledger_ukey ON club_ledger(room_id,ukey) WHERE ukey IS NOT NULL;
       CREATE TABLE lib_migrations(name TEXT PRIMARY KEY,at TIMESTAMPTZ DEFAULT now());
+      CREATE TABLE room_events(id SERIAL PRIMARY KEY,room_id INT,text TEXT);
     `);
     const {rows:[room]}=await pool.query("INSERT INTO rooms(code,season) VALUES('LIGA',2026) RETURNING *");
     const mkComp=async(name,kind)=>(await pool.query('INSERT INTO competitions(room_id,season,name,kind) VALUES($1,$2,$3,$4) RETURNING *',[room.id,room.season,name,kind])).rows[0];
@@ -195,7 +198,73 @@ async function openDb(){
     a=await P.settleCupAdvances(pool,room);assert.strictEqual(a.changed,0);
     assert.strictEqual(await budgets(),snapA);
 
-    // 6) migração única: congela pagos como versão 1 e marca confrontos já jogados sem bônus; roda uma só vez
+    // 6) jornada 1 da Champions e da Europa League passa para a regra nova; liga e jornada 2 ficam congeladas
+    {
+      await pool.query("DELETE FROM club_ledger");await pool.query('DELETE FROM matches');
+      await pool.query('UPDATE room_clubs SET budget=0');
+      await pool.query("DELETE FROM lib_migrations WHERE name=$1",[P.MIG_J1]);
+      const namesJ={1:'Arsenal',2:'Spurs',3:'Rayo Vallecano',4:'Fulham',5:'Chelsea',6:'Everton'};
+      const add=async(comp,home,away,hg,ag,o={})=>{
+        const r=o.round==null?1:o.round;
+        const m=(await pool.query(
+          'INSERT INTO matches(comp_id,home,away,hg,ag,played,stage,round,prize_paid,prize_home,prize_away,prize_ver) VALUES($1,$2,$3,$4,$5,true,$6,$7,true,$8,$9,$10) RETURNING *',
+          [comp.id,home,away,hg,ag,o.stage||'league',r,o.ph||0,o.pa||0,o.ver??1])).rows[0];
+        if(o.ph)await pool.query('UPDATE room_clubs SET budget=budget+$3 WHERE room_id=$1 AND club_id=$2',[room.id,home,o.ph]);
+        if(o.pa)await pool.query('UPDATE room_clubs SET budget=budget+$3 WHERE room_id=$1 AND club_id=$2',[room.id,away,o.pa]);
+        return m;
+      };
+      const uWin=await add(ucl,1,2,2,0,{ph:3e6});            // Arsenal vence Champions: +2
+      await add(ucl,5,3,1,1,{ph:2e6,pa:2e6});               // empate Champions: 0
+      await add(el,4,6,3,0,{ph:3e6});                       // Fulham vence EL: +1
+      await add(el,3,5,0,2,{pa:3e6});                       // Chelsea vence EL (clube "sem técnico" no cenário): +1
+      const liga=await add(pl,1,6,1,0,{ph:3e6});            // liga: congelada
+      const j2=await add(ucl,2,6,1,0,{ph:3e6,round:2});     // Champions jornada 2: não entra
+      // orçamentos agora: Arsenal 6, Spurs 3 (j2), Rayo 2, Fulham 3, Chelsea 5, Everton 0
+      assert.strictEqual(await bud(1),6e6);
+      assert.strictEqual(await bud(2),3e6);
+      assert.strictEqual(await bud(3),2e6);
+      assert.strictEqual(await bud(4),3e6);
+      assert.strictEqual(await bud(5),5e6);
+      assert.strictEqual(await bud(6),0);
+      const j=await P.applyEuropaJ1(pool,{cname:id=>namesJ[id]});
+      assert.strictEqual(j.ok,1);
+      assert.strictEqual(j.flipped,4);
+      assert.strictEqual(j.total,4e6);
+      assert.strictEqual(await bud(1),8e6); // +2
+      assert.strictEqual(await bud(2),3e6);
+      assert.strictEqual(await bud(3),2e6);
+      assert.strictEqual(await bud(4),4e6); // +1
+      assert.strictEqual(await bud(5),6e6); // +1
+      assert.strictEqual(await bud(6),0);
+      assert.strictEqual((await pool.query('SELECT prize_ver FROM matches WHERE id=$1',[liga.id])).rows[0].prize_ver,1);
+      assert.strictEqual((await pool.query('SELECT prize_ver FROM matches WHERE id=$1',[j2.id])).rows[0].prize_ver,1);
+      assert.strictEqual((await pool.query('SELECT prize_ver FROM matches WHERE id=$1',[uWin.id])).rows[0].prize_ver,2);
+      const led=(await pool.query("SELECT club_id,kind,text,amount FROM club_ledger WHERE kind='prize_adjust' ORDER BY club_id")).rows;
+      assert.strictEqual(led.length,3);
+      assert.ok(led.every(x=>x.kind==='prize_adjust'));
+      assert.deepStrictEqual(led.map(x=>[x.club_id,x.text,+x.amount]),[
+        [1,'Ajuste prêmio Champions League (regra nova) vs Spurs',2e6],
+        [4,'Ajuste prêmio Europa League (regra nova) vs Everton',1e6],
+        [5,'Ajuste prêmio Europa League (regra nova) vs Rayo Vallecano',1e6]
+      ]);
+      const ev=(await pool.query('SELECT text FROM room_events ORDER BY id DESC LIMIT 1')).rows[0].text;
+      assert.ok(/Ajuste da regra nova/.test(ev)&&/€ 4 mi/.test(ev));
+      // idempotente: segunda chamada e settleRoom não mexem em nada
+      const snap=await budgets(),nl=await nLedger();
+      const j2nd=await P.applyEuropaJ1(pool,{cname:id=>namesJ[id]});
+      assert.strictEqual(j2nd.already,1);
+      const r0=await P.settleRoom(pool,room,{cname:id=>namesJ[id]});
+      assert.strictEqual(r0.changed,0);
+      assert.strictEqual(await budgets(),snap);
+      assert.strictEqual(await nLedger(),nl);
+      // liga continua pagando pela regra antiga se o placar for corrigido
+      await pool.query('UPDATE matches SET hg=1,ag=1 WHERE id=$1',[liga.id]);
+      await P.settleRoom(pool,room,{cname:id=>namesJ[id]});
+      assert.strictEqual(await bud(1),8e6-1e6); // 3→2 na regra antiga
+      assert.strictEqual(await bud(6),2e6);
+    }
+
+    // 7) migração única: congela pagos como versão 1 e marca confrontos já jogados sem bônus; roda uma só vez
     await pool.query("DELETE FROM club_ledger");await pool.query('DELETE FROM matches');await pool.query("DELETE FROM lib_migrations");
     await ins(ucl,1,2,2,0,{paid:true,ph:3e6});
     await ins(cup,1,2,1,0,{played:true,stage:'r16',leg:2,tie:1,winner:1,paid:true,ph:3e6});

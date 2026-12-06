@@ -62,6 +62,7 @@ function ledgerText(delta,prev,next,opp,cfg,comp){
     if(next===draw)return `Prêmio empate vs ${name}${sfx}`;
     return `Prêmio vs ${name}${sfx}`;
   }
+  if(prev===LEGACY.win&&next>prev)return `Ajuste prêmio ${comp||'europeia'} (regra nova) vs ${name}`;
   return `Ajuste de prêmio vs ${name}${sfx}`;
 }
 function ledgerKind(delta,prev,next,cfg){
@@ -177,8 +178,7 @@ async function settleCupAdvances(db,room,opts={}){
 // Migração única (lib_migrations): congela o que já foi pago na regra antiga e marca os confrontos já decididos,
 // para que a regra nova valha só dos próximos jogos e as copas já decididas não ganhem bônus.
 const MIG='premios-0612-v2';
-async function runPostgres(pool){
-  if(!pool||process.env.NODE_ENV==='test')return {ok:0};
+async function freezeV2(pool){
   await pool.query('CREATE TABLE IF NOT EXISTS lib_migrations(name TEXT PRIMARY KEY,at TIMESTAMPTZ DEFAULT now())');
   if((await pool.query('SELECT 1 FROM lib_migrations WHERE name=$1',[MIG])).rows.length)return {ok:1,already:1};
   const c=await pool.connect();
@@ -195,4 +195,69 @@ async function runPostgres(pool){
   finally{c.release();}
 }
 
-module.exports={LEGACY,config,rateOf,fmtMi,amounts,verOf,dueOf,ledgerText,ledgerKind,planRoom,settleRoom,advanceRows,settleCupAdvances,runPostgres,MIG};
+// 06/12/2026, pedido do Robson: os jogos da jornada 1 da Champions e da Europa League (12:00) passam
+// para a regra nova. A migração troca prize_ver para 2 e o settleRoom paga só a diferença (vitória
+// Champions +€ 2 mi, Europa League +€ 1 mi; empate não muda). As ligas ficam na regra antiga.
+// Idempotente (lib_migrations 'premios-0612-europa-j1'): reboot não paga de novo.
+const MIG_J1='premios-0612-europa-j1';
+function clubNameFn(opts){
+  if(opts&&opts.cname)return opts.cname;
+  const uni=opts&&opts.uni;
+  if(uni)return id=>{
+    const r=uni.prepare('SELECT name FROM lib_clubs WHERE club_id=?').get(id)||uni.prepare('SELECT name FROM clubs WHERE id=?').get(id);
+    return r&&r.name||String(id);
+  };
+  return id=>String(id);
+}
+async function applyEuropaJ1(pool,opts={}){
+  await pool.query('CREATE TABLE IF NOT EXISTS lib_migrations(name TEXT PRIMARY KEY,at TIMESTAMPTZ DEFAULT now())');
+  if((await pool.query('SELECT 1 FROM lib_migrations WHERE name=$1',[MIG_J1])).rows.length)return {ok:1,already:1};
+  const c=await pool.connect();
+  const q=(sql,p)=>c.query(sql,p);
+  try{
+    await c.query('BEGIN');
+    if((await c.query('SELECT 1 FROM lib_migrations WHERE name=$1',[MIG_J1])).rows.length){await c.query('ROLLBACK');return {ok:1,already:1};}
+    const rooms=(await c.query(`
+      SELECT DISTINCT r.id,r.season,r.code FROM rooms r
+      JOIN competitions k ON k.room_id=r.id AND k.season=r.season AND k.kind IN ('ucl','el')
+      JOIN matches m ON m.comp_id=k.id AND m.played AND m.prize_paid IS TRUE
+        AND COALESCE(m.prize_ver,1)=1 AND m.stage='league' AND m.round=1
+    `)).rows;
+    const cname=clubNameFn(opts);
+    let flipped=0,changed=0,total=0;const pay=new Map();
+    for(const room of rooms){
+      const u=await c.query(`
+        UPDATE matches m SET prize_ver=2
+        FROM competitions k
+        WHERE k.id=m.comp_id AND k.room_id=$1 AND k.season=$2 AND k.kind IN ('ucl','el')
+          AND m.played AND m.prize_paid IS TRUE AND COALESCE(m.prize_ver,1)=1
+          AND m.stage='league' AND m.round=1
+        RETURNING m.id
+      `,[room.id,room.season]);
+      flipped+=u.rowCount;
+      const r=await settleRoom(c,room,{cname,query:q,note:opts.note});
+      changed+=r.changed;total+=[...r.pay.values()].reduce((a,b)=>a+b,0);
+      for(const [id,v] of r.pay)pay.set(id,(pay.get(id)||0)+v);
+      if(r.changed){
+        const j=opts.round_label||'jornada 1';
+        await c.query('INSERT INTO room_events(room_id,text) VALUES($1,$2)',
+          [room.id,`💰 Ajuste da regra nova nos jogos das 12:00 da Champions e da Europa League (${j}): +${fmtMi(total)} no total.`]);
+        await c.query('UPDATE rooms SET version=version+1 WHERE id=$1',[room.id]);
+      }
+    }
+    await c.query('INSERT INTO lib_migrations(name) VALUES($1)',[MIG_J1]);
+    await c.query('COMMIT');
+    console.log('premios-0612-europa-j1: jogos na regra nova',flipped,'; lançamentos',changed,'; total',total);
+    return {ok:1,flipped,changed,total,pay};
+  }catch(e){await c.query('ROLLBACK');console.error('premios-0612-europa-j1',e.message);return {ok:0,error:e.message};}
+  finally{c.release();}
+}
+
+async function runPostgres(pool,opts={}){
+  if(!pool||process.env.NODE_ENV==='test')return {ok:0};
+  const freeze=await freezeV2(pool);
+  const j1=await applyEuropaJ1(pool,opts);
+  return {ok:1,frozen:freeze.frozen,adv:freeze.adv,already:freeze.already,j1};
+}
+
+module.exports={LEGACY,config,rateOf,fmtMi,amounts,verOf,dueOf,ledgerText,ledgerKind,planRoom,settleRoom,advanceRows,settleCupAdvances,freezeV2,applyEuropaJ1,runPostgres,MIG,MIG_J1};

@@ -138,3 +138,8 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 
 ## 06/12/2026 – Filtro de Estatísticas em select e Todas as competições (Robson)
 - Na aba Estatísticas o filtro de competição passou a ser um select (igual a “Todas as fases” / “Todos os clubes”), com a opção **Todas as competições**, que junta artilharia, assistências, notas e o total de jogos de todas as competições da temporada. O filtro de fase some nesse modo; o de clube continua. Tabela e Jogos seguem com a barra de setas. A escolha fica em `sessionStorage`. Cache e3-v41.
+
+## 06/12/2026 – Ajuste da jornada 1 da Champions e da Europa League (Robson)
+- Os 15 jogos da jornada 1 da Champions e os 15 da Europa League (12:00 de 06/12) passam para a regra nova: vitória € 5 mi / € 4 mi, empate € 2 mi. A diferença é paga no caixa e no histórico (“Ajuste prêmio Champions League (regra nova) vs X”). Empate não muda. Times sem técnico também recebem.
+- Migração única `premios-0612-europa-j1`: troca `prize_ver` para 2 nesses 30 jogos e o `settleRoom` paga só o delta (+€ 26 mi na Champions, +€ 14 mi na Europa League, **+€ 40 mi** no total). As 60 partidas de liga ficam na regra antiga. Reboot não paga de novo.
+
