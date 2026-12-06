@@ -89,7 +89,7 @@ function playMatch(H,A,r=Math.random){ // H/A = {club_id,xi,bench?,form,alt?}
  goals(H,A,hg);goals(A,H,ag);events.sort((a,b)=>a.min-b.min);
  const all=(T)=>[...T.xi,...subs[T.club_id].map(s=>s.inn)];
  for(const [T,gf,ga,xg] of teams){const O=T===H?A:H,E=EF.get(T),EO=EF.get(O),dom=clamp((1+((T===H?sH:sA).MID-(T===H?sA:sH).MID)/40)*(1+(E.pos-EO.pos)/70),.6,1.45);
-  for(const p of all(T)){const s=S0[p.id];s.min=s.out-s.in;s.ga=events.filter(e=>e.club===O.club_id&&e.min>=s.in&&e.min<s.out).length;}
+  for(const p of all(T)){const s=S0[p.id];s.min=s.out-s.in;s.ga=events.filter(e=>e.club===O.club_id&&e.min>=s.in&&(e.min<s.out||s.out>=90)).length;}
   // finalizações: no alvo = gols + defesas do goleiro adversário
   const fl=all(T).filter(p=>sec(p)!=='GK');const sotExtra=pois((xg*1.6+1.2)*Math.min(1.3,E.vol*E.acc),r),offT=pois((xg*2.2+3)*E.vol/E.acc,r);
   for(let k=0;k<sotExtra+offT;k++){const p=pick(fl,fl.map(p=>(GW[p.primary_position]??.3+.05)*st(p,'shooting')*S0[p.id].min),r);S0[p.id].sh++;if(k<sotExtra)S0[p.id].sot++;}

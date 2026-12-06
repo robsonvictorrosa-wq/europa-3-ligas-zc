@@ -110,7 +110,7 @@ assert.doesNotMatch(ui,/Todos os clubes podem dar lance/);
 assert.doesNotMatch(ui,/11:55 de 30\/10/);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v43'/);
+assert.match(sw,/const V='e3-v44'/);
 
 const imp=fs.readFileSync(path.join(__dirname,'../import.js'),'utf8');
 assert.match(imp,/require\('\.\/leilao-surpresa'\)\.insertSqlite\(db\)/);
@@ -120,4 +120,4 @@ assert.match(mkt,/c\.name==='Leilão surpresa'/);
 assert.match(mkt,/if\(SUR!=null&&b===SUR\)return false/);
 
 db.close();
-console.log('ok: leilão surpresa com 11 jogadores, seed não sobrescreve clube vendido, cache e3-v43');
+console.log('ok: leilão surpresa com 11 jogadores, seed não sobrescreve clube vendido, cache e3-v44');

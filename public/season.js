@@ -63,10 +63,12 @@ function notaShown(v){if(v==null||v==='')return null;const n=+v;if(!Number.isFin
 function notaC(v){const x=notaShown(v);if(x==null)return '#8A8A8A';return x<=5.9?'#C62828':x<=6.9?'#F5C400':x<=7.9?'#8BC34A':x<=8.9?'#1B7A3A':'#1565C0';}
 function notaInk(v){const x=notaShown(v);if(x==null)return '#fff';return (x<=5.9||x>=8)?'#fff':'#000';}
 function notaB(v){const x=notaShown(v);return x==null?'<b></b>':`<b style="background:${notaC(v)};color:${notaInk(v)};border-radius:6px;padding:2px 7px;min-width:34px;text-align:center;display:inline-block;font-size:15px">${x.toFixed(1)}</b>`;}
+// Gols sofridos do goleiro pelos eventos (o pstats.ga antigo perdia o gol aos 90'): conta só enquanto ele estava em campo
+const gsof=(p,d,s)=>{if(!Array.isArray(d.events))return s?.ga||0;const inH=i=>(d.lineups?.home||[]).some(x=>x.id===i),own=inH(p.id);return d.events.filter(e=>(e.og?!inH(e.scorer):inH(e.scorer))!==own&&e.min>=(p.in||0)&&(p.out==null||p.out>=90||e.min<p.out)).length;};
 window.notaJ=id=>{const d=window.JG_||{};const p=[...(d.lineups?.home||[]),...(d.lineups?.away||[])].find(x=>x.id===id);const s=d.pstats?.[id];if(!p)return;
  const gk=p.pos==='GOL',L=[];const a=(k,v)=>{if(v!=null)L.push([k,v]);};
  a('Minutos jogados',s?.min??90);
- if(s){if(gk){a('Defesas difíceis',s.svd||0);a('Defesas simples',s.svs||0);a('Gols sofridos',s.ga||0);a('Saídas/cortes',s.cla||0);a('Lançamentos certos',s.lbs||0);if(s.pks)a('Pênalti defendido',s.pks);if(s.err)a('Erro que levou a gol',s.err);a('Passes certos',`${s.pac||0}/${s.pa||0}`);}
+ if(s){if(gk){a('Defesas difíceis',s.svd||0);a('Defesas simples',s.svs||0);a('Gols sofridos',gsof(p,d,s));a('Saídas/cortes',s.cla||0);a('Lançamentos certos',s.lbs||0);if(s.pks)a('Pênalti defendido',s.pks);if(s.err)a('Erro que levou a gol',s.err);a('Passes certos',`${s.pac||0}/${s.pa||0}`);}
   else{a('Gols',s.g||0);a('Assistências',s.a||0);a('Finalizações (no alvo)',`${s.sh||0} (${s.sot||0})`);a('Passes decisivos',s.kp||0);a('Passes certos',`${s.pac||0}/${s.pa||0}${s.pa?` (${Math.round(100*s.pac/s.pa)}%)`:''}`);a('Dribles certos',`${s.drs||0}/${s.dr||0}`);a('Desarmes',s.tk||0);a('Interceptações',s.it||0);a('Cortes',s.cl||0);a('Bolas recuperadas',s.rc||0);a('Perdas de posse',s.lost||0);a('Faltas cometidas',s.fc||0);
    if(s.og)a('Gol contra',s.og);if(s.pkm)a('Pênalti perdido',s.pkm);}
   if(s.yc)a('Cartão amarelo',s.yc);if(s.rd)a('Cartão vermelho',s.rd);}

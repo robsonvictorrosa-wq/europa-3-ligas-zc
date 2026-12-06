@@ -149,3 +149,11 @@ Aprovado pelo Robson (“Pode, faz tudo assim depois das 12”), depois do leil�
 ## 06/12/2026 – Uma lista na Estatísticas, com tipo e goleiros (Robson)
 - A aba Estatísticas mostra só um ranking por vez. Um select escolhe: Artilharia, Garçons, Nota média, G/A (Gols e assistências), Jogos sem sofrer gols e Gols sofridos. Competição (incluindo Todas), fase e clube continuam valendo em todos os tipos. A escolha do tipo fica em `sessionStorage`.
 - G/A soma gols e assistências, mostra as três colunas e desempata por gols. Nota média mantém o mínimo de jogos de antes. As duas de goleiro só entram quem jogou de GOL: clean sheets do maior para o menor; gols sofridos do menor para o maior, mostrando os jogos e desempate por quem jogou mais. Cache e3-v43.
+
+## 06/12/2026 – Correção das Estatísticas: gols sofridos, gol contra e jogos por clube (bug do Duque)
+- **Causa**: o simulador (`sim.js`) não contava o gol do minuto 90 nos gols sofridos de quem jogou até o fim (`pstats.ga`), e a tela confiava nesse campo. O Lunin (CA Osasuna) sofreu 2 gols, mas um foi aos 90' (La Liga R1, 3×1 no Valencia) e apareceu como 1. Eram 4 casos no banco: Sels (jogo 13), Lunin (397) e Sergio Herrera (398 e 1538).
+- Gols sofridos e jogos sem sofrer gols do goleiro agora saem direto dos eventos do jogo, só enquanto ele estava em campo (inclui gol contra a favor do rival e gol aos 90'). Isso corrige também os jogos já disputados. O cartão do goleiro dentro do jogo (`season.js`) usa a mesma conta.
+- **Gol contra não é gol do jogador**: antes o zagueiro que fez o gol contra ganhava um gol na Artilharia e no G/A (12 casos no banco). Agora só vale para o placar.
+- O cabeçalho “X jogos disputados” respeita o filtro de clube (antes mostrava 90 mesmo com um clube escolhido).
+- Simulador: o gol aos 90' passa a valer para quem fica até o fim (vale para os próximos jogos; as notas e a evolução dos jogos já simulados não foram refeitas).
+- Novo `scripts/audit-stats.js` (somente leitura): confere todas as estatísticas de todos os clubes contra os dados brutos (`DATABASE_URL=… node scripts/audit-stats.js`). Cache e3-v44.

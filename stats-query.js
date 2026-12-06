@@ -33,7 +33,19 @@ function teamAgainst(m,side){
   return (m.details?.events||[]).filter(e=>e.scorer&&e.club===opp).length;
 }
 
-function summarizeStats(ms,{curClub,pname,posOf,cname,club}){
+// Gols sofridos por um goleiro enquanto esteve em campo, direto dos eventos do jogo (inclui gol contra a favor do rival e gol aos 90').
+// Quem joga até o fim (sem "out") está em campo no minuto 90; entrada no minuto X conta o gol do minuto X (igual ao simulador).
+function gkAgainst(m,side,p){
+  const d=m.details||{};
+  const opp=side==='home'?m.away:m.home;
+  const start=+p.in||0,end=p.out!=null?+p.out:90;
+  const whole=start===0&&p.out==null;
+  if(!Array.isArray(d.events))return whole?teamAgainst(m,side):0;
+  if(whole)return d.events.filter(e=>e.club===opp).length;
+  return d.events.filter(e=>e.club===opp&&e.min>=start&&(end>=90||e.min<end)).length;
+}
+
+function summarizeStats(ms,{curClub,pname,posOf,cname,club},opts){
   const P={};
   const g=(id,cid)=>{
     const c=curClub(id)??cid;
@@ -44,12 +56,13 @@ function summarizeStats(ms,{curClub,pname,posOf,cname,club}){
     for(const side of ['home','away'])for(const p of (d.lineups?.[side]||[])){
       const x=g(p.id,m[side]);x.apps++;x.rs+=+(d.ratings?.[p.id]||0);
       if(isGK(p,posOf)){
-        const ps=d.pstats&&d.pstats[p.id];
-        const against=ps?+(ps.ga||0):teamAgainst(m,side);
+        const against=gkAgainst(m,side,p);
         x.gk_apps++;x.conceded+=against;if(against===0)x.clean++;
       }
     }
     for(const e of d.events||[]){
+      // gol contra não é gol do jogador (e.club é o clube beneficiado); não tem assistência
+      if(e.og)continue;
       if(e.scorer)g(e.scorer,e.club).goals++;
       if(e.assist)g(e.assist,e.club).assists++;
     }
@@ -62,8 +75,9 @@ function summarizeStats(ms,{curClub,pname,posOf,cname,club}){
   const MA=Math.max(1,Math.round(Math.max(0,...L2.map(p=>p.apps))*0.3));
   const top=(k,n=15)=>[...L2].sort((a,b)=>b[k]-a[k]||b.rating-a.rating).filter(p=>p[k]>0).slice(0,n);
   const gks=L2.filter(p=>p.gk_apps>0);
-  return {
-    matches:ms.length,
+  const nMatches=club?ms.filter(m=>m.home===club||m.away===club).length:ms.length;
+  const res={
+    matches:nMatches,
     goals:top('goals'),
     assists:top('assists'),
     ga:[...L2].filter(p=>p.ga>0).sort((a,b)=>b.ga-a.ga||b.goals-a.goals||b.rating-a.rating).slice(0,15),
@@ -72,6 +86,8 @@ function summarizeStats(ms,{curClub,pname,posOf,cname,club}){
     cleansheets:[...gks].filter(p=>p.clean>0).sort((a,b)=>b.clean-a.clean||b.gk_apps-a.gk_apps||a.conceded-b.conceded).slice(0,20),
     conceded:[...gks].sort((a,b)=>a.conceded-b.conceded||b.gk_apps-a.gk_apps).slice(0,20)
   };
+  if(opts&&opts.full)res.full=L2;
+  return res;
 }
 
-module.exports={isAllComps,buildStatsMatchQuery,summarizeStats,isGK};
+module.exports={isAllComps,buildStatsMatchQuery,summarizeStats,isGK,gkAgainst};
