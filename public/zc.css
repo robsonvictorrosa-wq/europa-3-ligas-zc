@@ -345,3 +345,6 @@ html body .ck-col .ck-sc,html body .ck-col .ck-ag{letter-spacing:0}
 
 /* Bangers: números do elenco – campo de número menor no celular para o nome do jogador caber */
 @media(max-width:700px){.shirt-list .pl input[type=number]{flex:0 0 76px;width:76px;min-width:0}}
+
+/* Escudos escuros (Juventus, Spurs): contorno branco que segue o formato do escudo */
+.badge.crest.crest-dark img{filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(1px 1px 0 rgba(255,255,255,.85)) drop-shadow(-1px -1px 0 rgba(255,255,255,.85)) drop-shadow(1px -1px 0 rgba(255,255,255,.85)) drop-shadow(-1px 1px 0 rgba(255,255,255,.85))}
