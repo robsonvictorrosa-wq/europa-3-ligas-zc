@@ -76,3 +76,12 @@
  .ck-br{grid-template-columns:repeat(3,minmax(164px,1fr)) minmax(200px,1.15fr) repeat(3,minmax(164px,1fr))}
  .ck-col .ck-seed{display:none}
 }
+/* Bangers: nomes completos no chaveamento do celular */
+@media(max-width:760px){
+ .ck-mob .ck-tie,.ck-pre-grid .ck-tie{padding-left:5px;padding-right:5px}
+ .ck-mob .ck-row,.ck-pre-grid .ck-row{gap:3px}
+ .ck-mob .ck-nm,.ck-pre-grid .ck-nm{letter-spacing:0;font-size:11px}
+ .ck-mob .ck-seed,.ck-pre-grid .ck-seed{min-width:17px;padding:0 2px;font-size:9px}
+ .ck-mob .ck-row .badge,.ck-pre-grid .ck-row .badge{width:17px;height:17px}
+ .ck-mob .ck-sc,.ck-pre-grid .ck-sc{width:12px}
+}
