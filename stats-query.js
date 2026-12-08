@@ -87,6 +87,14 @@ function summarizeStats(ms,{curClub,pname,posOf,cname,club},opts){
     conceded:[...gks].sort((a,b)=>a.conceded-b.conceded||b.gk_apps-a.gk_apps).slice(0,20)
   };
   if(opts&&opts.full)res.full=L2;
+  if(opts&&opts.all)res.all={
+    goals:[...L2].sort((a,b)=>b.goals-a.goals||b.rating-a.rating).filter(p=>p.goals>0),
+    assists:[...L2].sort((a,b)=>b.assists-a.assists||b.rating-a.rating).filter(p=>p.assists>0),
+    ga:[...L2].filter(p=>p.ga>0).sort((a,b)=>b.ga-a.ga||b.goals-a.goals||b.rating-a.rating),
+    ratings:[...L2].filter(p=>p.apps>=MA).sort((a,b)=>b.rating-a.rating||b.apps-a.apps),
+    cleansheets:[...gks].filter(p=>p.clean>0).sort((a,b)=>b.clean-a.clean||b.gk_apps-a.gk_apps||a.conceded-b.conceded),
+    conceded:[...gks].sort((a,b)=>a.conceded-b.conceded||b.gk_apps-a.gk_apps)
+  };
   return res;
 }
 

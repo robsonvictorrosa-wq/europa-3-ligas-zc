@@ -94,7 +94,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   /* Robson 06/11: estatísticas mostram o clube ATUAL (Savarino saiu do Flu e ainda aparecia) */
   const CUR=new Map((await q('SELECT player_id,club_id FROM room_players WHERE room_id=$1 AND club_id IS NOT NULL',[room.id])).map(y=>[+y.player_id,+y.club_id]));
   const curClub=id=>CUR.get(+id)??R.P.get(+id)?.club_id;
-  const out=SQ.summarizeStats(ms,{curClub,pname,posOf:id=>R.P.get(id)?.primary_position,cname,club});
+  const out=SQ.summarizeStats(ms,{curClub,pname,posOf:id=>R.P.get(id)?.primary_position,cname,club},{all:r.query.all==='1'});
   s.json({...out,clubs:L.CLUBS.map(id=>({id,name:cname(id)}))});}));
  app.get('/api/rooms/:code/zc/loanable',auth,wrap(async(r,s)=>{const room=await member(r);const hum=new Set((await q('SELECT club_id FROM room_managers WHERE room_id=$1 AND club_id IS NOT NULL',[room.id])).map(x=>x.club_id));const out=[];
   for(const cid of L.CLUBS.filter(x=>!hum.has(x))){const sq=await R.squad(pool,room.id,cid,false);if(!sq.length)continue;const x=await app.locals.xiFor(pool,room.id,cid);const xi=new Set(x.xi.map(p=>p.id));sq.filter(p=>!xi.has(p.id)&&!p.loan_from).forEach(p=>out.push({id:p.id,name:p.name,pos:p.primary_position,overall:p.overall,age:p.age,club:cname(cid)}));}
