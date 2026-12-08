@@ -19,5 +19,5 @@ assert.ok(js.includes('zCalMonth')&&!js.includes('#/calendario'),'navegação de
 assert.ok(js.includes('zCalClub')&&js.includes("location.hash='#/jogos'"),'troca de clube no calendário permanece em Jogos');
 assert.ok(js.includes('cal-grid')&&js.includes('cal-leg')&&js.includes('ck-ucl')&&js.includes('Leilão / mercado'),'conteúdo do calendário não foi perdido');
 assert.ok(js.includes("onchange=\"location.hash='#/jogos/'+this.value\""),'filtro de rodada/fase continua');
-assert.match(sw,/const V='e3-v51'/);
-console.log('ok: Jogos e Calendário juntos, filtro em select, cache e3-v51');
+assert.match(sw,/const V='e3-v52'/);
+console.log('ok: Jogos e Calendário juntos, filtro em select, cache e3-v52');

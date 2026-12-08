@@ -118,6 +118,6 @@ assert.strictEqual(tie.cleansheets[0].id,3);
 assert.strictEqual(tie.cleansheets[0].clean,2);
 
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v51'/);
-console.log('ok: uma lista na Estatísticas com tipo, G/A e goleiros, cache e3-v51');
+assert.match(sw,/const V='e3-v52'/);
+console.log('ok: uma lista na Estatísticas com tipo, G/A e goleiros, cache e3-v52');
 
