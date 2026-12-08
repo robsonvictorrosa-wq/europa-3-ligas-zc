@@ -344,7 +344,22 @@ window.ESTTYPE=k=>{sessionStorage.zEstType=k;estatisticas();};
 let EST_RIGHT=null,row=null;
 const estNorm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[ıİ]/g,'i').replace(/ø/g,'o').replace(/[đð]/g,'d').replace(/ł/g,'l').replace(/ß/g,'ss').replace(/æ/g,'ae').replace(/œ/g,'oe').trim();
 function estFull(s,typ){const k={goals:'goals',assists:'assists',rating:'ratings',ga:'ga',cs:'cleansheets',gc:'conceded'}[typ]||'goals';const A=s.all||{};if(A[k])return A[k];return ({goals:s.goals,assists:s.assists,rating:s.ratings,ga:s.ga,cs:s.cleansheets,gc:s.conceded})[k]||[];}
-function estBodyHtml(L,topN){const q=estNorm(sessionStorage.zEstQ||'');let idx=L.map((p,i)=>[p,i]);idx=q?idx.filter(([p])=>estNorm(p.name).includes(q)):idx.slice(0,topN??L.length);
+// Filtro de posição (Robson 08/12): usa a posição principal do jogador (p.pos, do cadastro), não a posição jogada na partida.
+const EST_POS_GROUPS=[['g:GK','Goleiros'],['g:DEF','Defensores'],['g:MID','Meio-campistas'],['g:ATT','Atacantes']];
+const EST_POS_LIST=['GOL','ZAG','LD','LE','ADD','ADE','VOL','MC','MEI','MD','ME','PD','PE','SA','ATA'];
+const EST_POS_ALIAS={GK:'GOL',CB:'ZAG',RB:'LD',LB:'LE',RWB:'ADD',LWB:'ADE',CDM:'VOL',CM:'MC',CAM:'MEI',RM:'MD',LM:'ME',RW:'PD',LW:'PE',CF:'SA',ST:'ATA'};
+function estPosNorm(p){p=String(p||'').toUpperCase();return EST_POS_ALIAS[p]||p;}
+function estGkType(t){t=t||curEstType();return t==='cs'||t==='gc';}
+function estPosSel(){if(estGkType())return 'GOL';const v=sessionStorage.zEstPos||'';return (EST_POS_GROUPS.some(g=>g[0]===v)||EST_POS_LIST.includes(v))?v:'';}
+function estPosOk(pos,sel){if(!sel)return true;const p=estPosNorm(pos);if(sel.startsWith('g:')){const sec=SECP[p];return sel==='g:GK'?p==='GOL':sec===sel.slice(2);}return p===sel;}
+function estPosSelect(){const lock=estGkType();const sel=estPosSel();
+ const o=(v,n)=>`<option value="${v}" ${sel===v?'selected':''}>${esc(n)}</option>`;
+ return `<select class="est-pos" onchange="ESTPOS(this.value)" aria-label="Posição"${lock?' disabled title="Nos tipos de goleiro o filtro fica em GOL"':''}>${o('','Todas as posições')}<optgroup label="Grupos">${EST_POS_GROUPS.map(([v,n])=>o(v,n)).join('')}</optgroup><optgroup label="Posições">${EST_POS_LIST.map(p=>o(p,p)).join('')}</optgroup></select>`;}
+function estRerender(){const b=document.getElementById('estBody');if(b&&EST_S){const t=curEstType();const top=({goals:EST_S.goals,assists:EST_S.assists,rating:EST_S.ratings,ga:EST_S.ga,cs:EST_S.cleansheets,gc:EST_S.conceded})[t]||[];b.innerHTML=estBodyHtml(estFull(EST_S,t),top.length);}}
+window.ESTPOS=v=>{sessionStorage.zEstPos=v;estRerender();};
+function estBodyHtml(L,topN){const q=estNorm(sessionStorage.zEstQ||'');const ps=estPosSel();let idx=L.map((p,i)=>[p,i]);
+ if(ps)idx=idx.filter(([p])=>estPosOk(p.pos,ps));
+ idx=q?idx.filter(([p])=>estNorm(p.name).includes(q)):(ps?idx:idx.slice(0,topN??L.length));
  if(!L.length)return empty('Sem dados');
  if(!idx.length)return empty('Nenhum jogador encontrado');
  return `<div class="card" style="padding:0">${idx.map(([p,i])=>EST_RIGHT&&row?row(p,i,EST_RIGHT(p)):'').join('')}</div>`;}
@@ -368,7 +383,7 @@ async function estatisticas(){if(!await need('estatisticas'))return;const cp=cur
  else if(typ==='assists')body=tb(titles.assists,L,p=>`<b style="font-size:18px">${p.assists}</b><span class="sub" style="margin:0;font-size:11px">assist.</span>`);
  else body=tb(titles.goals,L,p=>`<b style="font-size:18px">${p.goals}</b><span class="sub" style="margin:0;font-size:11px">gols</span>`);
  const phase=isAll?'':`<select onchange="EST_(this.value,null)"><option value="">Todas as fases</option><option value="league" ${EST.stage==='league'?'selected':''}>Fase de liga</option><option value="ko" ${EST.stage==='ko'?'selected':''}>Mata-mata</option></select>`;
- app.innerHTML=`<div class="hero"><div class="kick">Estatísticas</div><h1>${s.matches} jogos disputados</h1>${estCompSelect()}${estTypeSelect()}<div class="est-filters">${phase}<select onchange="EST_(null,this.value)"><option value="">Todos os clubes</option>${(s.clubs||OV.clubs).map(c=>`<option value="${c.id}" ${+EST.club===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><div class="est-q"><input id="estq" type="text" autocomplete="off" placeholder="Buscar jogador…" aria-label="Buscar jogador" value="${esc(sessionStorage.zEstQ||'')}" oninput="ESTQ(this.value)"><button type="button" class="est-qx" onclick="ESTQCLR()" aria-label="Limpar busca" ${sessionStorage.zEstQ?'':'hidden'}>✕</button></div></div></div>
+ app.innerHTML=`<div class="hero"><div class="kick">Estatísticas</div><h1>${s.matches} jogos disputados</h1>${estCompSelect()}${estTypeSelect()}<div class="est-filters">${phase}<select onchange="EST_(null,this.value)"><option value="">Todos os clubes</option>${(s.clubs||OV.clubs).map(c=>`<option value="${c.id}" ${+EST.club===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>${estPosSelect()}<div class="est-q"><input id="estq" type="text" autocomplete="off" placeholder="Buscar jogador…" aria-label="Buscar jogador" value="${esc(sessionStorage.zEstQ||'')}" oninput="ESTQ(this.value)"><button type="button" class="est-qx" onclick="ESTQCLR()" aria-label="Limpar busca" ${sessionStorage.zEstQ?'':'hidden'}>✕</button></div></div></div>
  ${body}`;}
 window.EST_=(st,c)=>{if(st!==null)EST.stage=st;if(c!==null)EST.club=c;estatisticas();};
 

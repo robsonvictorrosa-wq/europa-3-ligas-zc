@@ -357,3 +357,6 @@ html body .ck-col .ck-sc,html body .ck-col .ck-ag{letter-spacing:0}
 .est-qx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:rgba(255,255,255,.06);color:#F3F4F6;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .est-qx[hidden]{display:none}
 @media(max-width:700px){.est-q{flex:1 1 100%}}
+/* Estatísticas: filtro de posição */
+.est-filters>select.est-pos:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:700px){.est-filters>select.est-pos{flex:1 1 100%}}
