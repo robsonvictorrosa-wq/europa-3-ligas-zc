@@ -2,7 +2,7 @@
 (function(){
 // Entrada no app (abrir site, PWA, recarregar, login): sempre o menu de quadros. hashchange depois disso segue normal.
 {const h=location.hash;if(h!=='#/'&&h!=='#'&&h!==''&&h!=='#/inicio')history.replaceState(null,'',location.pathname+location.search+'#/');}
-const TABS=[['','🏠','Menu'],['escalacao','📋','Escalação'],['evolucao','📈','Evolução'],['tabela','📑','Tabela'],['jogos','⚽','Jogos'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['mercado','🛒','Mercado'],['leilao','🔨','Leilão'],['clubes','💰','Clubes e verbas'],['central','⚙️','Central da liga',1]];
+const TABS=[['','🏠','Menu'],['escalacao','📋','Escalação'],['elenco','👥','Elenco'],['evolucao','📈','Evolução'],['tabela','📑','Tabela'],['jogos','⚽','Jogos'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['mercado','🛒','Mercado'],['leilao','🔨','Leilão'],['clubes','💰','Clubes e verbas'],['central','⚙️','Central da liga',1]];
 let OV=null;const R=()=>`/rooms/${ROOM}`;
 const POSC={GOL:'#C62828',GK:'#C62828',ZAG:'#E65100',CB:'#E65100',LD:'#E65100',LE:'#E65100',RB:'#E65100',LB:'#E65100',ADE:'#E65100',ADD:'#E65100',VOL:'#2E9E4F',CDM:'#2E9E4F',MC:'#2E9E4F',CM:'#2E9E4F',MEI:'#2E9E4F',CAM:'#2E9E4F',ME:'#2E9E4F',MD:'#2E9E4F',LM:'#2E9E4F',RM:'#2E9E4F',PE:'#FFFFFF',PD:'#FFFFFF',LW:'#FFFFFF',RW:'#FFFFFF',ATA:'#FFFFFF',ST:'#FFFFFF',SA:'#FFFFFF',CF:'#FFFFFF',CA:'#FFFFFF'};
 const pc=p=>POSC[p]||'#6B6B6B';
@@ -44,6 +44,7 @@ async function inicio(){if(!await need(''))return;
   <a class="tile t-esc" href="#/escalacao"><h2>Escalação</h2><p>Titulares, banco e tática.</p></a>
   <div class="tile photo t-vis"><div class="mark"><img src="/logo-art.jpg" alt="ZC Super Modo Carreira League"></div></div>
   <a class="tile t-evo" href="#/evolucao"><h2>Evolução</h2><p>Progresso do elenco.</p></a>
+  <a class="tile t-ele" href="#/elenco"><h2>Elenco</h2><p>Gols, assistências e notas de cada jogador.</p></a>
   <a class="tile t-tab" href="#/tabela"><h2>Tabela</h2><p>Classificação e forma recente.</p></a>
   <a class="tile t-jog" href="#/jogos"><h2>Jogos</h2><p>Rodadas, confrontos e o calendário do seu time.</p></a>
   <a class="tile t-chave" href="#/chaveamento"><h2>Chaveamento</h2><p>Copas, Champions e Europa League.</p></a>
@@ -387,6 +388,41 @@ async function estatisticas(){if(!await need('estatisticas'))return;const cp=cur
  ${body}`;}
 window.EST_=(st,c)=>{if(st!==null)EST.stage=st;if(c!==null)EST.club=c;estatisticas();};
 
+
+// ---------- ELENCO (estatísticas de cada jogador do elenco) ----------
+let EL=null,ELD=null;
+const EL_COLS=[['pos','Pos',0],['name','Jogador',0],['overall','Over',1],['potential','Pot.',1],['apps','J',1],['goals','G',1],['assists','A',1],['ga','G+A',1],['cs','SSG',1],['rating','Nota',1]];
+const elClub=()=>{const v=+sessionStorage.zElClub;if(v&&OV.clubs.some(c=>c.id===v))return v;return OV.me?.club_id||OV.clubs.slice().sort((a,b)=>a.name.localeCompare(b.name))[0]?.id;};
+const elComp=()=>{const v=sessionStorage.zElComp||'all';return v==='all'||ELD?.comps.some(c=>String(c.id)===v)?v:'all';};
+const elSort=()=>{let k=sessionStorage.zElSort||'apps',d=+(sessionStorage.zElDir||-1);if(!EL_COLS.some(c=>c[0]===k))k='apps';return [k,d<0?-1:1];};
+const elNum=n=>n==null?'—':n;
+const elRow=(p,comp)=>{const x=(ELD.stats[comp]||{})[p.id]||{};return {...p,apps:x.apps||0,goals:x.goals||0,assists:x.assists||0,ga:(x.goals||0)+(x.assists||0),cs:x.cs||0,rating:x.rating==null?null:+x.rating};};
+const elOvr=o=>`<span class="ovr ${oc(o)}">${o??'—'}</span>`;
+function elDetail(p){const rows=[['all','Temporada (todas)'],...ELD.comps.map(c=>[String(c.id),c.name])].map(([k,n])=>{const r=elRow(p,k);return `<tr><td>${esc(n)}</td><td>${r.apps}</td><td>${r.goals}</td><td>${r.assists}</td><td>${r.ga}</td><td>${r.cs}</td><td>${r.rating==null?'—':r.rating.toFixed(2)}</td></tr>`}).join('');
+ return `<div class="el-det"><div class="el-dh">${psq(p)}<b>${esc(p.name)}</b><span class="sub">Over</span>${elOvr(p.overall)}<span class="sub">Pot.</span>${elOvr(p.potential)}${p.age!=null?`<span class="sub">${p.age} anos</span>`:''}</div><div class="el-tw"><table class="el-t2"><thead><tr><th>Competição</th><th>J</th><th>G</th><th>A</th><th>G+A</th><th>SSG</th><th>Nota</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;}
+function elTable(){const comp=elComp(),[sk,sd]=elSort();let L=ELD.squad.map(p=>elRow(p,comp));
+ L.sort((a,b)=>{let x=a[sk],y=b[sk];if(sk==='name'||sk==='pos'){const c=String(x||'').localeCompare(String(y||''),'pt');return c*sd||b.overall-a.overall;}
+  if(x==null&&y==null)return b.overall-a.overall;if(x==null)return 1;if(y==null)return -1;return (x-y)*sd||b.apps-a.apps||b.overall-a.overall;});
+ const th=EL_COLS.map(([k,n,num])=>`<th class="${num?'n':''}${k==='name'?' nm':''}${sk===k?' on':''}" onclick="ELSORT('${k}')">${n}${sk===k?(sd<0?' ▼':' ▲'):''}</th>`).join('');
+ const sum=k=>L.reduce((t,p)=>t+(p[k]||0),0);
+ const body=L.map(p=>`<tr class="el-r${+sessionStorage.zElSel===p.id?' sel':''}" onclick="ELSEL(${p.id})"><td>${psq(p)}</td><td class="nm">${esc(p.name)}</td><td class="n">${elOvr(p.overall)}</td><td class="n">${elNum(p.potential)}</td><td class="n">${p.apps}</td><td class="n">${p.goals}</td><td class="n">${p.assists}</td><td class="n">${p.ga}</td><td class="n">${p.cs}</td><td class="n">${p.rating==null?'—':p.rating.toFixed(2)}</td></tr>${+sessionStorage.zElSel===p.id?`<tr class="el-dr"><td colspan="${EL_COLS.length}">${elDetail(p)}</td></tr>`:''}`).join('');
+ return `<div class="el-tw card" style="padding:0"><table class="el-t"><thead><tr>${th}</tr></thead><tbody>${body}</tbody><tfoot><tr><td></td><td class="nm">Total do elenco</td><td colspan="3"></td><td class="n">${sum('goals')}</td><td class="n">${sum('assists')}</td><td class="n">${sum('ga')}</td><td></td><td></td></tr></tfoot></table></div>`;}
+function elRender(){const el=document.getElementById('elBody');if(el)el.innerHTML=ELD.squad.length?elTable():empty('Elenco vazio','Este clube não tem jogadores no momento.');}
+window.ELSORT=k=>{const [sk,sd]=elSort();if(sk===k)sessionStorage.zElDir=-sd;else{sessionStorage.zElSort=k;sessionStorage.zElDir=(k==='name'||k==='pos')?1:-1;}elRender();};
+window.ELSEL=id=>{sessionStorage.zElSel=+sessionStorage.zElSel===id?'':id;elRender();};
+window.ELCOMP=v=>{sessionStorage.zElComp=v;elRender();const h=document.getElementById('elHint');if(h)h.innerHTML=elHint();};
+window.ELCLUB=v=>{sessionStorage.zElClub=v;sessionStorage.zElSel='';sessionStorage.zElComp='all';elLoad();};
+const elHint=()=>{const c=ELD.comps.find(x=>String(x.id)===elComp());return c?`${esc(c.name)} · o clube jogou ${c.mp} partida${c.mp===1?'':'s'}`:'Temporada: todas as competições somadas';};
+async function elLoad(){const club=elClub();if(!club){app.innerHTML=noClub();return}
+ try{ELD=await get(`${R()}/zc/elenco?club=${club}`);}catch(e){app.innerHTML=empty('Erro ao carregar o elenco',esc(e.message));return}
+ const copts=`<option value="all" ${elComp()==='all'?'selected':''}>Temporada (todas as competições)</option>`+ELD.comps.map(c=>`<option value="${c.id}" ${String(c.id)===elComp()?'selected':''}>${esc(c.name)}</option>`).join('');
+ const clubs=OV.clubs.slice().sort((a,b)=>a.name.localeCompare(b.name));
+ app.innerHTML=`<div class="hero"><div class="kick">Elenco</div><h1>${esc(ELD.club)}</h1><p class="sub" id="elHint" style="margin:2px 0 8px">${elHint()}</p>
+ <div class="est-filters"><select class="est-comp" style="margin:0;flex:1 1 220px" onchange="ELCOMP(this.value)" aria-label="Competição">${copts}</select><select class="est-comp" style="margin:0;flex:1 1 220px" onchange="ELCLUB(this.value)" aria-label="Clube">${clubs.map(c=>`<option value="${c.id}" ${c.id===club?'selected':''}>${esc(c.name)}${c.id===OV.me?.club_id?' (seu clube)':''}</option>`).join('')}</select></div>
+ <p class="sub" style="font-size:12px;margin:8px 0 0">Toque no nome da coluna para ordenar e em um jogador para ver as competições. J = jogos, G = gols, A = assistências, G+A = participações em gols, SSG = jogos sem sofrer gols (o time não levou gol enquanto ele estava em campo).</p></div><div id="elBody"></div>`;
+ elRender();}
+async function elenco(){if(!await need('elenco'))return;if(!OV.me.club_id&&!OV.admin){app.innerHTML=noClub();return}return elLoad();}
+
 // ---------- LEILÃO ----------
 async function leilao(){if(!await need('leilao'))return;const a=await get(R()+'/zc/auction');
  const sur=a.lots.filter(l=>l.status==='open'&&l.surpresa),op=a.lots.filter(l=>l.status==='open'&&!l.surpresa),done=a.lots.filter(l=>l.status!=='open');const leading=op.find(l=>l.leader_mine)||sur.find(l=>l.leader_mine);const midCd=op.some(l=>l.closes_at);const when=t=>{try{return new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
@@ -571,7 +607,7 @@ window.zSaveShirts=async()=>{const numbers=[];document.querySelectorAll('input[i
 
 const old=window.route;
 window.route=function(){try{closeM()}catch(e){}scrollTo(0,0);const m=(location.hash.slice(1)||'/').split('/');const t=m[1]||'';
- const map={'':inicio,inicio,campeonato:()=>{if(m[2]&&typeof COMPS_UI!=='undefined'&&COMPS_UI.some(x=>x.key===m[2]))sessionStorage.zSel=m[2];location.hash='#/jogos';},mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>{if(m[2]&&/^\d{4}-\d{2}$/.test(m[2]))sessionStorage.zCalYm=m[2];sessionStorage.zCalScroll='1';location.hash='#/jogos';},tabela:()=>tabela(m[2]),chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes:()=>{location.hash='#/clubes/premiacoes'},clubes:()=>clubes(m[2]),evolucao,central};
+ const map={'':inicio,inicio,campeonato:()=>{if(m[2]&&typeof COMPS_UI!=='undefined'&&COMPS_UI.some(x=>x.key===m[2]))sessionStorage.zSel=m[2];location.hash='#/jogos';},mercado:()=>zMercado(m[2]),negociacoes,contratacoes:()=>location.hash='#/mercado/contratacoes',escalacao:()=>(m[2]==='numeros'||m[2]==='camisa')?zNumeros():zEscalacao(),emprestimos:()=>location.hash='#/mercado',estatisticas,jogos:()=>jogos(m[2]),calendario:()=>{if(m[2]&&/^\d{4}-\d{2}$/.test(m[2]))sessionStorage.zCalYm=m[2];sessionStorage.zCalScroll='1';location.hash='#/jogos';},tabela:()=>tabela(m[2]),elenco,chaveamento:async()=>{if(!await need('chaveamento'))return;return window.zChave?window.zChave(m[2]):null;},leilao,premiacoes:()=>{location.hash='#/clubes/premiacoes'},clubes:()=>clubes(m[2]),evolucao,central};
  if(t==='ligas'){chrome('');return salas();}
  const OKOLD=['jogo','matamata','bolao','artilharia','como-funciona','clube'];
  if(!map[t]&&!OKOLD.includes(t))return location.hash='#/';

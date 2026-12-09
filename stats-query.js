@@ -9,7 +9,7 @@ function buildStatsMatchQuery({all,roomId,season,compId,stage}){
   const st=stage||'';
   if(all){
     const params=[roomId,season];
-    let sql=`SELECT m.home,m.away,m.hg,m.ag,m.details FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND m.played`;
+    let sql=`SELECT m.comp_id,m.home,m.away,m.hg,m.ag,m.details FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND m.played`;
     if(st==='ko') sql+=` AND m.stage<>'league'`;
     else if(st){params.push(st);sql+=` AND m.stage=$${params.length}`;}
     return {sql,params};
@@ -49,14 +49,16 @@ function summarizeStats(ms,{curClub,pname,posOf,cname,club},opts){
   const P={};
   const g=(id,cid)=>{
     const c=curClub(id)??cid;
-    return P[id]??={id,name:pname(id),pos:posOf(id)||'—',club_id:c,club:cname(c),apps:0,goals:0,assists:0,rs:0,gk_apps:0,clean:0,conceded:0};
+    return P[id]??={id,name:pname(id),pos:posOf(id)||'—',club_id:c,club:cname(c),apps:0,goals:0,assists:0,rs:0,gk_apps:0,clean:0,conceded:0,cs:0};
   };
   for(const m of ms){
     const d=m.details||{};
     for(const side of ['home','away'])for(const p of (d.lineups?.[side]||[])){
       const x=g(p.id,m[side]);x.apps++;x.rs+=+(d.ratings?.[p.id]||0);
+      // cs: jogos sem sofrer gols para qualquer posição = partidas em que o time não levou gol enquanto o jogador estava em campo (mesma regra do goleiro; aba Elenco)
+      const against=gkAgainst(m,side,p);
+      if(against===0)x.cs++;
       if(isGK(p,posOf)){
-        const against=gkAgainst(m,side,p);
         x.gk_apps++;x.conceded+=against;if(against===0)x.clean++;
       }
     }

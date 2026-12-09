@@ -64,7 +64,7 @@ const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
 assert.ok(!js.includes("['campeonato','🏆','Campeonato']"),'aba Campeonato saiu das TABS');
 assert.ok(!js.includes('t-camp') && !js.includes('href="#/campeonato"'),'quadro Campeonato saiu do Menu');
 assert.ok(js.includes("location.hash='#/jogos'"),'rota campeonato redireciona para #/jogos');
-assert.ok(js.includes("['','🏠','Menu'],['escalacao','📋','Escalação'],['evolucao','📈','Evolução'],['tabela','📑','Tabela'],['jogos','⚽','Jogos'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['mercado','🛒','Mercado'],['leilao','🔨','Leilão'],['clubes','💰','Clubes e verbas'],['central','⚙️','Central da liga',1]"),'ordem das abas');
+assert.ok(js.includes("['','🏠','Menu'],['escalacao','📋','Escalação'],['elenco','👥','Elenco'],['evolucao','📈','Evolução'],['tabela','📑','Tabela'],['jogos','⚽','Jogos'],['chaveamento','🗂️','Chaveamento'],['estatisticas','📊','Estatísticas'],['mercado','🛒','Mercado'],['leilao','🔨','Leilão'],['clubes','💰','Clubes e verbas'],['central','⚙️','Central da liga',1]"),'ordem das abas');
 assert.ok(!js.includes("['calendario','📅','Calendário']"),'aba Calendário saiu das TABS');
 assert.ok(!js.includes('t-cal') && !js.includes('href="#/calendario"'),'quadro Calendário saiu do Menu');
 assert.ok(js.includes("location.hash='#/jogos'")&&js.includes('zCalScroll'),'rota calendario redireciona para #/jogos e rola até o calendário');
@@ -74,5 +74,5 @@ assert.ok(!js.includes("['premiacoes','🥇','Premiações']"),'aba Premiações
 assert.ok(js.includes("location.hash='#/clubes/premiacoes'"),'rota premiacoes redireciona para Clubes e verbas');
 assert.ok(js.includes('id=\"z-premios\"'),'seção Premiações dentro de Clubes e verbas');
 assert.ok(js.includes('WK.ucl')&&js.includes('WK.el')&&js.includes('WK.cup')&&js.includes('CADV'),'Premiações mostra valores por competição e bônus da copa');
-assert.match(sw,/const V='e3-v53'/);
-console.log('ok: filtro da Central de confrontos, abas reordenadas, Premiações em Clubes e verbas, cache e3-v53');
+assert.match(sw,/const V='e3-v54'/);
+console.log('ok: filtro da Central de confrontos, abas reordenadas, Premiações em Clubes e verbas, cache e3-v54');
