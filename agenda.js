@@ -32,10 +32,12 @@ function build(start,{paused=false,prev=BASE}={}){if(!validYmd(start))throw new 
 const startOf=a=>String((a||AG).auction_start||'').slice(0,10)||null;
 function slotAt(k,ag=AG){
  if(!ag.matches_start||!ag.slots?.length)return null;
- const W=ag.windows||{};let base=ag.matches_start,i=k-1+(+ag.start_slot||0);
+ const W=ag.windows||{};let base=ag.matches_start,i=k-1+(+ag.start_slot||0),slots=ag.slots;
+ // legacy (14/12/2026): jornadas já jogadas ficam nos horários antigos (ex.: 12:00/19:00); depois delas vale ag.slots a partir de legacy.resume
+ const LG=ag.legacy;if(LG&&LG.slots?.length&&LG.resume){if(k<=LG.until_round)slots=LG.slots;else{base=LG.resume;i=k-LG.until_round-1+(+LG.resume_slot||0);}}
  for(const w of [W.mid,W.end])if(w&&w.resume&&k>w.after_round){base=w.resume;i=k-w.after_round-1+(+w.resume_slot||0);}
  if(ag.final_at&&k===C.TOTAL_MD)return new Date(ag.final_at).toISOString();
- const n=ag.slots.length,[d,h]=[Math.floor(i/n),ag.slots[i%n]];
+ const n=slots.length,[d,h]=[Math.floor(i/n),slots[i%n]];
  return new Date(Date.parse(base+'T'+h+':00-03:00')+d*864e5).toISOString();
 }
 module.exports={AG,BASE,apply,build,addDays,validYmd,startOf,slotAt};
