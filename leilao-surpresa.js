@@ -119,7 +119,7 @@ async function seedRoom(pool,uni,room){
   for(const p of rows){
     await pool.query(`INSERT INTO room_players(room_id,player_id,club_id,overall,potential,age,wage,market_value,contract_end)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-      ON CONFLICT(room_id,player_id) DO UPDATE SET overall=$4,potential=$5,age=$6,wage=COALESCE(room_players.wage,$7),market_value=$8,contract_end=COALESCE(room_players.contract_end,$9)`,
+      ON CONFLICT(room_id,player_id) DO NOTHING /* 14/12/2026: quem já está na sala mantém over/valor evoluídos (o UPDATE regravava o over do cadastro a cada boot e apagava a evolução) */`,
       [room.id,p.id,cid,p.overall,p.potential,p.age,p.wage,p.market_value,p.contract_end||2028]);
   }
   const opens=CFG.opens_at,closes=CFG.closes_at;

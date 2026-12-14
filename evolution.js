@@ -117,6 +117,40 @@ async function replayWings(pool,compName){await pool.query('CREATE TABLE IF NOT 
     n++;if(fin>cur)up++;}}
   U.close();await c.query('INSERT INTO lib_migrations(name) VALUES($1)',[WVERSION]);await c.query('COMMIT');console.log('EVOPONTAS OK',JSON.stringify({pontas:n,subiram:up}));}
  catch(e){await c.query('ROLLBACK');console.log('EVOPONTAS erro',e.message);}finally{c.release();}}
-module.exports={evoNota,replayWings,processPending,catchUp,frozen:noEvo,applyOverall:VAL.capOverall,enabled:true,base,ageF,gapF,gain,step,maxOv,replay,VERSION,
+// Robson 14/12/2026: jogadores do leilão surpresa e criados tinham o over regravado com o valor do cadastro a cada boot
+// (leilao-surpresa.seedRoom / created-players.seedRoom), apagando a evolução. Corrigido o boot; aqui a evolução dos afetados é
+// refeita UMA vez (lib_migrations) desde o ovr_start, jogo a jogo na ordem em que foram processados (id do jogo), com as notas salvas
+// e o rnd semeado do replay(). Nunca abaixo do over atual nem da base.
+const FIX_IDS=[96100000,233927,96100002,96100005,96100008,96200000,96200001,96200003,96200005];
+const FIX_VERSION='evo-1412-seed-overall';
+async function repairSeedReset(pool,roomCode='LIGA'){
+ await pool.query('CREATE TABLE IF NOT EXISTS lib_migrations(name TEXT PRIMARY KEY,at TIMESTAMPTZ DEFAULT now())');
+ if((await pool.query('SELECT 1 FROM lib_migrations WHERE name=$1',[FIX_VERSION])).rows.length){console.log('EVOFIX já aplicado',FIX_VERSION);return null;}
+ const c=await pool.connect();const out=[];
+ try{await c.query('BEGIN');
+  await c.query('SELECT pg_advisory_xact_lock(14122026)');
+  if((await c.query('SELECT 1 FROM lib_migrations WHERE name=$1',[FIX_VERSION])).rows.length){await c.query('ROLLBACK');return null;}
+  const room=(await c.query('SELECT * FROM rooms WHERE code=$1 FOR UPDATE',[roomCode])).rows[0];
+  if(room){const U=U0();const bq=U.prepare('SELECT club_id,overall,potential,age,primary_position,is_legend FROM players WHERE id=?');BD.load(U);
+   const ps=(await c.query('SELECT player_id,overall,potential,age,evo_acc,ovr_start FROM room_players WHERE room_id=$1 AND player_id=ANY($2::int[]) FOR UPDATE',[room.id,FIX_IDS])).rows;
+   for(const r of ps){const b=bq.get(r.player_id)||{};const p={id:r.player_id,overall:r.overall,potential:r.potential,age:r.age,primary_position:b.primary_position,is_legend:b.is_legend};
+    for(const k of ['overall','potential','age'])if(!(+p[k]>0))p[k]=b[k];const ba=BD.ageOf(r.player_id);if(ba!=null)p.age=ba;
+    const gs=(await c.query("SELECT m.details->'ratings'->>$2::text n,m.details->'pstats'->$2::text ps,m.details->>'rv' rv FROM matches m JOIN competitions cp ON cp.id=m.comp_id WHERE cp.room_id=$1 AND cp.season=$3 AND m.played AND m.details->'ratings' ? $2::text ORDER BY m.id",[room.id,String(r.player_id),room.season])).rows.filter(x=>x.n!=null);
+    const cur=+r.overall,b0=+r.ovr_start>0?+r.ovr_start:cur;const rnd=seeded(r.player_id*7919);
+    let ov=b0,acc=0,sum=0,k=0;
+    for(const g of gs){const nota=evoNota(+g.n,g.ps,p.primary_position,g.rv);k++;sum+=nota;const st=step(p,ov,acc,nota,sum/k,rnd);ov=st.ov;acc=st.acc;}
+    let fin=ov;if(fin<cur){fin=cur;acc=+r.evo_acc||0;}
+    const mv=VAL({...p,overall:fin});
+    await c.query('UPDATE room_players SET overall=$3,evo_acc=$4,ovr_start=COALESCE(ovr_start,$5),market_value=$6 WHERE room_id=$1 AND player_id=$2',[room.id,r.player_id,fin,acc,b0,mv]);
+    out.push({id:r.player_id,jogos:gs.length,de:cur,para:fin,acc:+(+acc).toFixed(4)});}
+   U.close();
+   const ups=out.filter(x=>x.para>x.de);
+   if(ups.length)await c.query('INSERT INTO room_events(room_id,text) VALUES($1,$2)',[room.id,`📈 Evolução recalculada de ${ups.length} jogador(es) do leilão surpresa e criados que perdiam o over ganho quando o servidor reiniciava.`]);
+   await c.query('UPDATE rooms SET version=version+1 WHERE id=$1',[room.id]);}
+  await c.query('INSERT INTO lib_migrations(name) VALUES($1) ON CONFLICT DO NOTHING',[FIX_VERSION]);
+  await c.query('COMMIT');console.log('EVOFIX OK',FIX_VERSION,JSON.stringify(out));
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});console.log('EVOFIX erro',e.message);return null;}finally{c.release();}
+ return out;}
+module.exports={repairSeedReset,FIX_IDS,FIX_VERSION,evoNota,replayWings,processPending,catchUp,frozen:noEvo,applyOverall:VAL.capOverall,enabled:true,base,ageF,gapF,gain,step,maxOv,replay,VERSION,
  description:'Evolução natural, jogo a jogo, pela MÉDIA de nota na temporada. Jovem (até 21) longe do potencial sobe +1 em: ~10–11 jogos com média 6,00–6,35; ~7–8 com 6,35–6,75; ~5–6 com 6,75–7,25; ~3–4 com 7,25+. Abaixo de 6,00 não evolui. Mais velho demora mais (24–25 ~1,25x, 26–27 ~1,5x, 30–31 ~2x); 33+ não evolui. Variação aleatória de ±40% por jogo. Só na fase Excelente (7,25+) pode passar 1 do potencial, e esse ponto extra leva 3x mais. Ninguém perde over.',
  afterRound};

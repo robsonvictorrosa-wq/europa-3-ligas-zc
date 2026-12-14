@@ -535,6 +535,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   await EVO.catchUp(pool,'LIGA');}),25000);
  // Robson 04/11: replay da evolução com as regras novas (uma vez por versão; log EVOREPLAY)
  setTimeout(()=>step('evoReplay()',()=>EVO.replay(pool,L.CFG.NAME)),20000);
+ setTimeout(()=>step('evoFixSeed1412()',()=>EVO.repairSeedReset(pool,'LIGA')),22000);
  // Robson 05/11: evolução justa dos pontas nas rodadas já jogadas (uma vez; log EVOPONTAS). Notas exibidas não mudam.
  setTimeout(()=>step('evoPontas()',()=>EVO.replayWings(pool,L.CFG.NAME)),35000);
  // Robson 05/11: Andrés Gómez — força média 7,02 nas notas de cada partida já jogada, nas estatísticas e na evolução (log EVOGOMEZ4).
