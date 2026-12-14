@@ -78,6 +78,7 @@ Transferências entre qualquer uma das 3 ligas (os 60 clubes ativos estão no me
 - Listas fixas de leilão da 1ª temporada: não há; o admin escolhe na busca.
 
 - **30/11/2026:** 33 lendas (idade 33, sem evolução) no leilão de pré-temporada, das 12:00 às 19:30, mercado às 20:00 (horário de Brasília). Cada clube leva no máximo 1; lance não pode ser retirado; timer de 60 s ativo; sem teto de lance.
+- **14/12/2026:** 2º lote de 33 lendas (idade 33, potencial = over, sem evolução, ids 98000034–98000066, clube Lendas) no **leilão do meio da fase de liga** (janela do meio da agenda; hoje 20/12 das 12:00 às 20:00, Brasília). Lance mínimo = 50% do valor de mercado (regra das lendas), cada clube leva no máximo 1, lance não pode ser retirado, prorrogação de 60 s. Homônimos do FC27 (Hugo Lloris, Alex Sandro, Paulinho, Diego Costa) ficam como estão; a lenda é um jogador separado, como Marcelo, Kyle Walker e Kaká.
 
 - Se alguém assumir um time que está hoje sem técnico, devolver a verba da faixa (ou não) fica como **decisão em aberto**.
 

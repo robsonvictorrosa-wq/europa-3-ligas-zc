@@ -41,5 +41,46 @@
     {"name":"Thierry Henry","pos":"ATA","overall":90,"nationality":"França","preferred_foot":"Direito","height_cm":188,"weight_kg":83,"weak_foot":4,"skill_moves":4,"positions":["ATA","PE"]},
     {"name":"Zlatan Ibrahimović","pos":"ATA","overall":89,"nationality":"Suécia","preferred_foot":"Direito","height_cm":195,"weight_kg":95,"weak_foot":4,"skill_moves":4,"positions":["ATA"]},
     {"name":"Didier Drogba","pos":"ATA","overall":88,"nationality":"Costa do Marfim","preferred_foot":"Direito","height_cm":189,"weight_kg":91,"weak_foot":4,"skill_moves":3,"positions":["ATA"]}
-  ]
+  ],
+  "lote2": {
+    "_doc": "2º lote de 33 lendas (Robson, 14/12/2026): idade 33, potencial=over, is_legend=1, sem evolução. id 98000034–98000066. Entram no leilão do meio da fase de liga (stage mid): abre/fecha na janela do meio da agenda; lance mínimo = regra das lendas (50% do valor); mesmas regras de lance. Semeado uma vez no boot (lib_migrations lendas-lote2-20261214).",
+    "id_start": 98000034,
+    "stage": "mid",
+    "migration": "lendas-lote2-20261214",
+    "players": [
+    {"name":"Hugo Lloris","pos":"GOL","overall":88,"nationality":"França","preferred_foot":"Direito","height_cm":188,"weight_kg":82,"weak_foot":3,"skill_moves":1,"positions":["GOL"]},
+    {"name":"Rogério Ceni","pos":"GOL","overall":88,"nationality":"Brasil","preferred_foot":"Direito","height_cm":187,"weight_kg":90,"weak_foot":3,"skill_moves":1,"positions":["GOL"]},
+    {"name":"Kasper Schmeichel","pos":"GOL","overall":85,"nationality":"Dinamarca","preferred_foot":"Direito","height_cm":189,"weight_kg":89,"weak_foot":3,"skill_moves":1,"positions":["GOL"]},
+    {"name":"Philipp Lahm","pos":"LD","overall":88,"nationality":"Alemanha","preferred_foot":"Direito","height_cm":170,"weight_kg":66,"weak_foot":3,"skill_moves":3,"positions":["LD","LE","VOL"]},
+    {"name":"Dani Carvajal","pos":"LD","overall":86,"nationality":"Espanha","preferred_foot":"Direito","height_cm":173,"weight_kg":73,"weak_foot":3,"skill_moves":3,"positions":["LD"]},
+    {"name":"Jesús Navas","pos":"LD","overall":85,"nationality":"Espanha","preferred_foot":"Direito","height_cm":170,"weight_kg":60,"weak_foot":3,"skill_moves":4,"positions":["LD","MD","PD"]},
+    {"name":"Ashley Cole","pos":"LE","overall":86,"nationality":"Inglaterra","preferred_foot":"Esquerdo","height_cm":176,"weight_kg":71,"weak_foot":3,"skill_moves":3,"positions":["LE"]},
+    {"name":"Alex Sandro","pos":"LE","overall":85,"nationality":"Brasil","preferred_foot":"Esquerdo","height_cm":181,"weight_kg":80,"weak_foot":3,"skill_moves":3,"positions":["LE"]},
+    {"name":"Aleksandar Kolarov","pos":"LE","overall":84,"nationality":"Sérvia","preferred_foot":"Esquerdo","height_cm":187,"weight_kg":80,"weak_foot":3,"skill_moves":2,"positions":["LE","ZAG"]},
+    {"name":"Carles Puyol","pos":"ZAG","overall":90,"nationality":"Espanha","preferred_foot":"Direito","height_cm":178,"weight_kg":78,"weak_foot":3,"skill_moves":2,"positions":["ZAG","LD"]},
+    {"name":"Lúcio","pos":"ZAG","overall":88,"nationality":"Brasil","preferred_foot":"Direito","height_cm":188,"weight_kg":85,"weak_foot":3,"skill_moves":2,"positions":["ZAG"]},
+    {"name":"Mats Hummels","pos":"ZAG","overall":87,"nationality":"Alemanha","preferred_foot":"Direito","height_cm":191,"weight_kg":90,"weak_foot":3,"skill_moves":2,"positions":["ZAG"]},
+    {"name":"Jérôme Boateng","pos":"ZAG","overall":87,"nationality":"Alemanha","preferred_foot":"Direito","height_cm":192,"weight_kg":90,"weak_foot":3,"skill_moves":2,"positions":["ZAG","LD"]},
+    {"name":"Dédé","pos":"ZAG","overall":83,"nationality":"Brasil","preferred_foot":"Direito","height_cm":186,"weight_kg":80,"weak_foot":3,"skill_moves":2,"positions":["ZAG"]},
+    {"name":"Réver","pos":"ZAG","overall":83,"nationality":"Brasil","preferred_foot":"Direito","height_cm":191,"weight_kg":85,"weak_foot":3,"skill_moves":2,"positions":["ZAG"]},
+    {"name":"Gennaro Gattuso","pos":"VOL","overall":87,"nationality":"Itália","preferred_foot":"Direito","height_cm":177,"weight_kg":73,"weak_foot":3,"skill_moves":2,"positions":["VOL","MC"]},
+    {"name":"Ivan Rakitić","pos":"VOL","overall":86,"nationality":"Croácia","preferred_foot":"Direito","height_cm":184,"weight_kg":78,"weak_foot":4,"skill_moves":3,"positions":["VOL","MC"]},
+    {"name":"Lucas Romero","pos":"VOL","overall":83,"nationality":"Argentina","preferred_foot":"Direito","height_cm":184,"weight_kg":76,"weak_foot":3,"skill_moves":2,"positions":["VOL"]},
+    {"name":"Andrea Pirlo","pos":"MC","overall":88,"nationality":"Itália","preferred_foot":"Direito","height_cm":177,"weight_kg":68,"weak_foot":4,"skill_moves":3,"positions":["MC","VOL"]},
+    {"name":"Thiago Alcântara","pos":"MC","overall":87,"nationality":"Espanha","preferred_foot":"Direito","height_cm":174,"weight_kg":70,"weak_foot":4,"skill_moves":4,"positions":["MC","MEI"]},
+    {"name":"Paulinho","pos":"MC","overall":84,"nationality":"Brasil","preferred_foot":"Direito","height_cm":181,"weight_kg":78,"weak_foot":3,"skill_moves":3,"positions":["MC","VOL"]},
+    {"name":"Zinedine Zidane","pos":"MEI","overall":91,"nationality":"França","preferred_foot":"Direito","height_cm":185,"weight_kg":80,"weak_foot":4,"skill_moves":5,"positions":["MEI","MC"]},
+    {"name":"Ronaldinho","pos":"MEI","overall":90,"nationality":"Brasil","preferred_foot":"Direito","height_cm":181,"weight_kg":80,"weak_foot":4,"skill_moves":5,"positions":["MEI","PE","ATA"]},
+    {"name":"Juan Mata","pos":"MEI","overall":86,"nationality":"Espanha","preferred_foot":"Esquerdo","height_cm":170,"weight_kg":63,"weak_foot":4,"skill_moves":4,"positions":["MEI","PD"]},
+    {"name":"Luís Figo","pos":"PD","overall":88,"nationality":"Portugal","preferred_foot":"Direito","height_cm":180,"weight_kg":75,"weak_foot":3,"skill_moves":5,"positions":["PD","MD","MEI"]},
+    {"name":"David Beckham","pos":"PD","overall":87,"nationality":"Inglaterra","preferred_foot":"Direito","height_cm":183,"weight_kg":75,"weak_foot":4,"skill_moves":4,"positions":["PD","MD","MC"]},
+    {"name":"Theo Walcott","pos":"PD","overall":84,"nationality":"Inglaterra","preferred_foot":"Direito","height_cm":175,"weight_kg":68,"weak_foot":3,"skill_moves":3,"positions":["PD","ATA"]},
+    {"name":"Rivaldo","pos":"PE","overall":88,"nationality":"Brasil","preferred_foot":"Esquerdo","height_cm":186,"weight_kg":82,"weak_foot":3,"skill_moves":4,"positions":["PE","MEI","ATA"]},
+    {"name":"Dries Mertens","pos":"PE","overall":86,"nationality":"Bélgica","preferred_foot":"Direito","height_cm":169,"weight_kg":61,"weak_foot":4,"skill_moves":4,"positions":["PE","ATA"]},
+    {"name":"Erik Lamela","pos":"PE","overall":84,"nationality":"Argentina","preferred_foot":"Esquerdo","height_cm":184,"weight_kg":76,"weak_foot":4,"skill_moves":4,"positions":["PE","MEI"]},
+    {"name":"Ronaldo Fenômeno","pos":"ATA","overall":91,"nationality":"Brasil","preferred_foot":"Direito","height_cm":183,"weight_kg":82,"weak_foot":4,"skill_moves":5,"positions":["ATA"]},
+    {"name":"Diego Costa","pos":"ATA","overall":86,"nationality":"Espanha","preferred_foot":"Direito","height_cm":188,"weight_kg":82,"weak_foot":3,"skill_moves":3,"positions":["ATA"]},
+    {"name":"Ciro Immobile","pos":"ATA","overall":85,"nationality":"Itália","preferred_foot":"Direito","height_cm":185,"weight_kg":78,"weak_foot":3,"skill_moves":3,"positions":["ATA"]}
+    ]
+  }
 }
