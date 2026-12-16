@@ -15,6 +15,31 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
 
  const signedSet=async(db,room,cid)=>new Set((await db.query("SELECT player_id FROM transfers WHERE room_id=$1 AND to_club=$2 AND kind<>'empréstimo' AND status<>'cancelled'",[room.id,cid])).rows.map(x=>x.player_id));
  async function meta(db,room,cid){const x=await app.locals.xiFor(db,room.id,cid);const s=await signedSet(db,room,cid);const n=x.xi.filter(p=>s.has(p.id)).length;return {n,need:CF.meta_onze||6,ok:n>=(CF.meta_onze||6)};}
+ // Prêmio do 1º turno: função usada depois de cada jornada e no boot
+ async function payTurno1(c,room){
+  // Prêmio do 1º turno (Robson 16/12/2026): A MAIS, mesma tabela por posição (config/europa.json prizes), pela classificação de cada liga
+  // logo após a rodada 19. Pago uma vez por liga e temporada (lib_migrations premio-1turno-<temporada>-<liga>), inclusive para clubes sem técnico.
+  // Lançamento no histórico do caixa: "Prêmio 1º turno – Xº lugar". O prêmio do fim da liga continua igual.
+  {const LS=(await c.query("SELECT * FROM competitions WHERE room_id=$1 AND season=$2 AND kind='league' ORDER BY id",[room.id,room.season])).rows;
+   for(const lc of LS){const tag=`premio-1turno-${room.season}-${lc.league_key||lc.id}`;
+    if((await c.query('SELECT 1 FROM lib_migrations WHERE name=$1',[tag])).rows.length)continue;
+    const ms=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND stage='league' AND round<=19",[lc.id])).rows;
+    // só depois da rodada 19: as 19 rodadas precisam existir e estar todas jogadas
+    const n19=ms.filter(m=>+m.round===19).length,n1=ms.filter(m=>+m.round===1).length;
+    if(new Set(ms.map(m=>+m.round)).size<19||!n19||n19<n1||ms.some(m=>!m.played))continue;
+    const pen=new Map((await c.query('SELECT club_id,penalty_pts FROM room_clubs WHERE room_id=$1 AND penalty_pts<>0',[room.id])).rows.map(x=>[x.club_id,x.penalty_pts]));
+    const ids=[...new Set(ms.flatMap(m=>[m.home,m.away]))];
+    const tb=L.standings(ms,ids,cname,pen);let n=0,tot=0;
+    for(const x of tb){const v=prizeOf(x.pos);
+     const ins=await c.query(`INSERT INTO club_ledger(room_id,club_id,amount,kind,text,ukey) VALUES($1,$2,$3,'prize_turno1',$4,$5) ON CONFLICT (room_id,ukey) WHERE ukey IS NOT NULL DO NOTHING RETURNING id`,
+      [room.id,x.club_id,v,`Prêmio 1º turno – ${x.pos}º lugar (${lc.name})`,`turno1:${room.season}:${lc.id}:${x.club_id}`]);
+     if(ins.rows.length&&v){await c.query('UPDATE room_clubs SET budget=budget+$3 WHERE room_id=$1 AND club_id=$2',[room.id,x.club_id,v]);n++;tot+=v;}}
+    await c.query('INSERT INTO lib_migrations(name) VALUES($1) ON CONFLICT DO NOTHING',[tag]);
+    await note(c,room.id,`💰 Prêmio do 1º turno da ${lc.name} pago pela classificação após a rodada 19 (${tb[0].name} em 1º). É a mais: o prêmio do fim da liga continua valendo.`);
+    console.log('premio 1º turno',lc.name,'clubes premiados',n,'total',tot);}}
+ }
+ async function payTurno1Boot(){const [room]=(await pool.query("SELECT * FROM rooms WHERE code='LIGA'")).rows;if(!room||room.status==='lobby')return;
+  const c=await pool.connect();try{await c.query('BEGIN');await c.query('SELECT 1 FROM rooms WHERE id=$1 FOR UPDATE',[room.id]);await payTurno1(c,room);await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
  // ---------- ganchos de rodada ----------
  (app.locals.afterRound??=[]).push(async(c,room,comp,step)=>{const out=[];const round=comp.current_round;
   // empréstimos por rodadas: devolve quem cumpriu o prazo
@@ -24,6 +49,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   await MP.settleRoom(c,room,{cname,round,note:t=>note(c,room.id,t)});
   // bônus de classificação nas copas nacionais (+€ 4 mi, uma vez por clube e confronto)
   await MP.settleCupAdvances(c,room,{cname,note:t=>note(c,room.id,t)});
+  await payTurno1(c,room);
   // fim de cada liga nacional (38 rodadas jogadas): premiação por posição (config/europa.json prizes)
   {const LS=(await c.query("SELECT * FROM competitions WHERE room_id=$1 AND season=$2 AND kind='league' AND NOT prizes_paid",[room.id,room.season])).rows;
    const pen=new Map((await c.query('SELECT club_id,penalty_pts FROM room_clubs WHERE room_id=$1 AND penalty_pts<>0',[room.id])).rows.map(x=>[x.club_id,x.penalty_pts]));
@@ -306,7 +332,9 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    if(!['mid','end'].includes(y.mkt_stage)&&now>=Date.parse(MW.market_open)&&now<Date.parse(MW.market_close)){await tx(y,async c=>{const [z]=(await c.query('SELECT * FROM rooms WHERE id=$1 FOR UPDATE',[y.id])).rows;if(['mid','end'].includes(z.mkt_stage))return;
      await c.query("UPDATE rooms SET mkt_stage='mid',mkt_state='market',mkt_until=$2,auction_open=false,window_was_open=true,version=version+1 WHERE id=$1",[y.id,MW.market_close]);await note(c,y.id,`🔓 ${CAL.mid.mlabel} aberto até ${M.brt(MW.market_close)} (horário de Brasília). Leilão do meio: ${M.brt(MW.auction_start)} a ${M.brt(MW.auction_close)}.`);});console.log('agenda: mercado do meio aberto');}
    else if(y.mkt_stage==='mid'&&!y.auction_open&&now>=Date.parse(MW.auction_start)&&now<Date.parse(MW.auction_close)){const [n]=(await pool.query("SELECT count(*)::int n FROM auction_lots WHERE room_id=$1 AND season=$2 AND status='open' AND COALESCE(stage,'')<>'surpresa'",[y.id,y.season])).rows;
-     if(n.n){await tx(y,async c=>{const [z]=(await c.query('SELECT * FROM rooms WHERE id=$1 FOR UPDATE',[y.id])).rows;if(z.auction_open)return;await c.query("UPDATE rooms SET auction_open=true,auction_excl='{}',version=version+1 WHERE id=$1",[y.id]);await note(c,y.id,`🔨 ${CAL.mid.label} aberto com ${n.n} jogador(es) até ${M.brt(MW.auction_close)}. O mercado segue aberto; jogadores do leilão ficam bloqueados no mercado até ele fechar.`);});console.log('agenda: leilão do meio aberto');}}
+     if(n.n){await tx(y,async c=>{const [z]=(await c.query('SELECT * FROM rooms WHERE id=$1 FOR UPDATE',[y.id])).rows;if(z.auction_open)return;await c.query("UPDATE rooms SET auction_open=true,auction_excl='{}',version=version+1 WHERE id=$1",[y.id]);
+     // prorrogação de +60 s (Robson 16/12/2026): os lotes do meio ganham closes_at = fim do leilão; lance no último minuto prorroga o lote 60 s (closeMidOvertime)
+     await c.query("UPDATE auction_lots SET opens_at=$3,closes_at=$4 WHERE room_id=$1 AND season=$2 AND stage='mid' AND status='open' AND closes_at IS NULL",[z.id,z.season,MW.auction_start,MW.auction_close]);await note(c,y.id,`🔨 ${CAL.mid.label} aberto com ${n.n} jogador(es) até ${M.brt(MW.auction_close)}. O mercado segue aberto; jogadores do leilão ficam bloqueados no mercado até ele fechar.`);});console.log('agenda: leilão do meio aberto');}}
    else if(y.mkt_stage==='mid'&&y.auction_open&&now>=Date.parse(MW.auction_close)){const [pend]=(await pool.query("SELECT count(*)::int n FROM auction_lots WHERE room_id=$1 AND season=$2 AND status='open' AND stage='mid' AND closes_at IS NOT NULL AND closes_at>now()",[y.id,y.season])).rows;if(pend.n){/* overtime: closeMidOvertime */}else{await tx(y,async c=>{const [z]=(await c.query('SELECT * FROM rooms WHERE id=$1 FOR UPDATE',[y.id])).rows;if(!z.auction_open)return;const [still]=(await c.query("SELECT count(*)::int n FROM auction_lots WHERE room_id=$1 AND season=$2 AND status='open' AND stage='mid' AND closes_at IS NOT NULL AND closes_at>now()",[y.id,y.season])).rows;if(still.n)return;await c.query('UPDATE rooms SET auction_open=false,version=version+1 WHERE id=$1',[y.id]);const n=await resolveAuction(c,{...z,auction_open:false});await note(c,y.id,`🔨 ${CAL.mid.label} encerrado: ${n} jogador(es) arrematado(s). Mercado segue aberto até ${M.brt(MW.market_close)}.`);});console.log('agenda: leilão do meio fechado');}}
    else if(y.mkt_stage==='mid'&&y.mkt_state==='market'&&new Date(y.mkt_until).getTime()!==Date.parse(MW.market_close)&&!y.zc_mkt_fixed){await pool.query('UPDATE rooms SET mkt_until=$2,version=version+1 WHERE id=$1',[y.id,MW.market_close]);}}
   const W=st==='mid'&&MW.market_open?null:(AG.windows||{})[st];if(W&&rm.status==='season'){const [y]=(await pool.query('SELECT * FROM rooms WHERE id=$1',[rm.id])).rows,sy=stateOf(y);
@@ -536,6 +564,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  // Robson 04/11: replay da evolução com as regras novas (uma vez por versão; log EVOREPLAY)
  setTimeout(()=>step('evoReplay()',()=>EVO.replay(pool,L.CFG.NAME)),20000);
  setTimeout(()=>step('evoFixSeed1412()',()=>EVO.repairSeedReset(pool,'LIGA')),22000);
+ setTimeout(()=>step('premioTurno1()',()=>payTurno1Boot()),26000);
  // Robson 05/11: evolução justa dos pontas nas rodadas já jogadas (uma vez; log EVOPONTAS). Notas exibidas não mudam.
  setTimeout(()=>step('evoPontas()',()=>EVO.replayWings(pool,L.CFG.NAME)),35000);
  // Robson 05/11: Andrés Gómez — força média 7,02 nas notas de cada partida já jogada, nas estatísticas e na evolução (log EVOGOMEZ4).

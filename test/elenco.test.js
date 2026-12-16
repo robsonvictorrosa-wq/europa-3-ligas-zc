@@ -21,5 +21,5 @@ assert.strictEqual(by[9].clean,by[9].cs,'goleiro: mesma regra das Estatísticas'
 assert.strictEqual(by[1].goals,3);
 assert.ok(SQ.buildStatsMatchQuery({all:true,roomId:1,season:1,compId:null,stage:''}).sql.includes('m.comp_id'),'consulta devolve comp_id');
 const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-assert.match(sw,/const V='e3-v55'/);
-console.log('ok: aba Elenco, jogos sem sofrer gols para todas as posições, cache e3-v55');
+assert.match(sw,/const V='e3-v56'/);
+console.log('ok: aba Elenco, jogos sem sofrer gols para todas as posições, cache e3-v56');
