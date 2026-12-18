@@ -200,6 +200,71 @@
       "weak_foot": 3,
       "skill_moves": 3,
       "club_id": 127
+    },
+    {
+      "id": 96200010,
+      "name": "Maicon Bolt",
+      "pos": "PE",
+      "positions": [
+        "PE",
+        "PD",
+        "ME",
+        "MD"
+      ],
+      "overall": 82,
+      "potential": 82,
+      "age": 33,
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 180,
+      "weight_kg": 75,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "is_legend": 1,
+      "club_id": 517
+    },
+    {
+      "id": 96200011,
+      "name": "Ribamar",
+      "pos": "ATA",
+      "positions": [
+        "ATA"
+      ],
+      "overall": 83,
+      "potential": 83,
+      "age": 33,
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 180,
+      "weight_kg": 75,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "is_legend": 1,
+      "club_id": 684
+    },
+    {
+      "id": 96200012,
+      "name": "Duque",
+      "pos": "ATA",
+      "positions": [
+        "ATA",
+        "PE",
+        "PD",
+        "MEI",
+        "MC",
+        "ME",
+        "MD"
+      ],
+      "overall": 67,
+      "potential": 67,
+      "age": 24,
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 180,
+      "weight_kg": 75,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "club_id": 278
     }
   ],
   "releases": [
