@@ -34,5 +34,5 @@ assert.strictEqual(ov,85);assert.strictEqual(acc,0);
 // e o reset do boot desfaria: voltar a 83 mantendo acc
 assert.notStrictEqual(83,ov);
 
-assert.match(rd('public/sw.js'),/const V='e3-v56'/);
-console.log('ok: boot não regrava over evoluído (surpresa/criados), recálculo único dos 9 afetados, Morisco 83 -> 85, cache e3-v56');
+assert.match(rd('public/sw.js'),/const V='e3-v57'/);
+console.log('ok: boot não regrava over evoluído (surpresa/criados), recálculo único dos 9 afetados, Morisco 83 -> 85, cache e3-v57');
