@@ -70,7 +70,7 @@
     {"name":"Thiago Alcântara","pos":"MC","overall":87,"nationality":"Espanha","preferred_foot":"Direito","height_cm":174,"weight_kg":70,"weak_foot":4,"skill_moves":4,"positions":["MC","MEI"]},
     {"name":"Paulinho","pos":"MC","overall":84,"nationality":"Brasil","preferred_foot":"Direito","height_cm":181,"weight_kg":78,"weak_foot":3,"skill_moves":3,"positions":["MC","VOL"]},
     {"name":"Zinedine Zidane","pos":"MEI","overall":91,"nationality":"França","preferred_foot":"Direito","height_cm":185,"weight_kg":80,"weak_foot":4,"skill_moves":5,"positions":["MEI","MC"]},
-    {"name":"Ronaldinho","pos":"MEI","overall":90,"nationality":"Brasil","preferred_foot":"Direito","height_cm":181,"weight_kg":80,"weak_foot":4,"skill_moves":5,"positions":["MEI","PE","ATA"]},
+    {"name":"Ronaldinho","pos":"MEI","overall":90,"nationality":"Brasil","preferred_foot":"Direito","height_cm":181,"weight_kg":80,"weak_foot":4,"skill_moves":5,"positions":["MEI","PE","ATA","ME"]},
     {"name":"Juan Mata","pos":"MEI","overall":86,"nationality":"Espanha","preferred_foot":"Esquerdo","height_cm":170,"weight_kg":63,"weak_foot":4,"skill_moves":4,"positions":["MEI","PD"]},
     {"name":"Luís Figo","pos":"PD","overall":88,"nationality":"Portugal","preferred_foot":"Direito","height_cm":180,"weight_kg":75,"weak_foot":3,"skill_moves":5,"positions":["PD","MD","MEI"]},
     {"name":"David Beckham","pos":"PD","overall":87,"nationality":"Inglaterra","preferred_foot":"Direito","height_cm":183,"weight_kg":75,"weak_foot":4,"skill_moves":4,"positions":["PD","MD","MC"]},
