@@ -265,6 +265,27 @@
       "weak_foot": 3,
       "skill_moves": 3,
       "club_id": 278
+    },
+    {
+      "id": 96200013,
+      "name": "Valdivia Poko Pika",
+      "pos": "MEI",
+      "positions": [
+        "MEI",
+        "PD",
+        "PE"
+      ],
+      "overall": 84,
+      "potential": 84,
+      "age": 33,
+      "nationality": "Brasil",
+      "preferred_foot": "Direito",
+      "height_cm": 180,
+      "weight_kg": 75,
+      "weak_foot": 3,
+      "skill_moves": 3,
+      "is_legend": 1,
+      "club_id": 224
     }
   ],
   "releases": [
