@@ -218,6 +218,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   agBusy=true;try{const [room]=await q('SELECT * FROM rooms WHERE code=$1',[AGZ.AG.room||'LIGA']);if(!room)return;const now=Date.now();
   if(room.status==='lobby'){if(await migGenerateCalendar0212())return;if(!room.fixtures)await fixturesPreview(room);const t=AGZ.slotAt(1);if(t&&now>=Date.parse(t)-10*60e3){try{await startSeason(room);console.log('agenda: temporada iniciada');}catch(e){console.error('agenda start',e.message);}}return;}
   if(room.status!=='season')return;
+  await prepareNextKoSafe(room.id);
   const next=(room.current_matchday||0)+1;const t=AGZ.slotAt(next);
   if(next<=C.TOTAL_MD&&t&&now>=Date.parse(t)){try{await advance(room.id,'Agenda automática');console.log('agenda: jornada',next);}catch(e){console.error('agenda jornada',e.message);}}
  }catch(e){console.error('agendaJogos',e.message)}finally{agBusy=false}}
@@ -320,6 +321,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   if(room.status==='season'&&mans.length&&mans.every(m=>m.ready))return s.json(await advance(room.id,'Todos prontos'));s.json({ok:1});}));
  app.post('/api/rooms/:code/advance',auth,wrap(async(r,s)=>{const room=await member(r);ownerOnly(room,r);s.json(await advance(room.id,'Dono da sala'));}));
 
+ // Gera os confrontos de uma fase do mata-mata (idempotente: não faz nada se a fase já existe ou se a anterior não terminou).
+ // `continue` pula só a competição atual (antes era `return`, que abandonava as outras copas e as competições europeias).
  async function ensureKo(c,room,step,comps){
   if(step.kind==='cup'&&step.stage!=='prelim'){
    for(const lg of E.LEAGUES){
@@ -330,7 +333,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     let pairs;
     if(step.stage==='r16'){
      const prev=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND stage='prelim' AND played",[comp.id])).rows;
-     const nTies=C.cupPairsPrelim(seeds).length;const w=[];for(let tie=0;tie<nTies;tie++){const legs=prev.filter(m=>m.tie===tie);const won=legs.find(m=>m.winner);if(!won)return;w[tie]=won.winner;}
+     const nTies=C.cupPairsPrelim(seeds).length;const w=[];let falta=false;for(let tie=0;tie<nTies;tie++){const legs=prev.filter(m=>m.tie===tie);const won=legs.find(m=>m.winner);if(!won){falta=true;break;}w[tie]=won.winner;}
+     if(falta)continue;
      pairs=C.cupPairsR16(seeds,w);
     }else{
      const from=step.stage==='qf'?'r16':step.stage==='sf'?'qf':'sf';
@@ -338,7 +342,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
      const w=prev.filter(m=>m.leg===2||from==='final').sort((a,b)=>a.tie-b.tie).map(m=>m.winner);
      if(step.stage==='final'&&w.length===2)pairs=[[w[0],w[1]]];
      else if(w.length>=2&&w.length%2===0){pairs=[];for(let i=0;i<w.length;i+=2)pairs.push([w[i],w[i+1]]);}
-     else return;
+     else continue;
     }
     const legs=C.twoLegs(pairs,0,true);
     const r1=({r16:3,qf:5,sf:7,final:9})[step.stage];
@@ -359,10 +363,13 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     const rnd={playoff:[10,11],r16:[12,13],qf:[14,15],sf:[16,17],final:[18,18]};
     const [r1,r2]=rnd[step.stage]||[0,0];
     if(step.stage==='playoff'){
+     // só depois da fase de liga inteira (a tabela com 24+ times já existe desde a 1ª jornada)
+     const [lp]=(await c.query("SELECT count(*)::int n,count(*) FILTER (WHERE played)::int p FROM matches WHERE comp_id=$1 AND stage='league'",[comp.id])).rows;
+     if(!lp.n||lp.p<lp.n)continue;
      const ms=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND played AND stage='league'",[comp.id])).rows;
      const ids=[...new Set(ms.flatMap(m=>[m.home,m.away]))];
      const tb=E.standings(ms,ids,id=>club(id).name);
-     if(tb.length<24)return;
+     if(tb.length<24)continue;
      const pairs=C.europePlayoffPairs(tb.map(t=>t.club_id));
      const legs=C.twoLegs(pairs,0,true);
      await insertMatches(c,legs.ida.map(g=>[comp.id,r1,g.home,g.away,'playoff',1,g.tie,false]));
@@ -370,10 +377,12 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     }else if(step.stage==='r16'){
      const ms=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND played AND stage='league'",[comp.id])).rows;
      const ids=[...new Set(ms.flatMap(m=>[m.home,m.away]))];
+     const [lp2]=(await c.query("SELECT count(*)::int n,count(*) FILTER (WHERE played)::int p FROM matches WHERE comp_id=$1 AND stage='league'",[comp.id])).rows;
+     if(!lp2.n||lp2.p<lp2.n)continue;
      const top=E.standings(ms,ids,id=>club(id).name).slice(0,8).map(t=>t.club_id);
      const prev=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND stage='playoff' AND winner IS NOT NULL",[comp.id])).rows;
      const w=prev.filter(m=>m.leg===2).sort((a,b)=>a.tie-b.tie).map(m=>m.winner);
-     if(top.length<8||w.length<8)return;
+     if(top.length<8||w.length<8)continue;
      const pairs=C.europeR16Pairs(top,w);
      const legs=C.twoLegs(pairs,0,true);
      await insertMatches(c,legs.ida.map(g=>[comp.id,r1,g.home,g.away,'r16',1,g.tie,false]));
@@ -381,7 +390,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     }else if(step.stage==='qf'){
      const prev=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND stage='r16' AND winner IS NOT NULL",[comp.id])).rows;
      const w=prev.filter(m=>m.leg===2).sort((a,b)=>a.tie-b.tie).map(m=>m.winner);
-     if(w.length<8)return;
+     if(w.length<8)continue;
      const pairs=C.europeQfPairs(w);
      const legs=C.twoLegs(pairs,0,true);
      await insertMatches(c,legs.ida.map(g=>[comp.id,r1,g.home,g.away,'qf',1,g.tie,false]));
@@ -389,7 +398,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     }else if(step.stage==='sf'){
      const prev=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND stage='qf' AND winner IS NOT NULL",[comp.id])).rows;
      const w=prev.filter(m=>m.leg===2).sort((a,b)=>a.tie-b.tie).map(m=>m.winner);
-     if(w.length!==4)return;
+     if(w.length!==4)continue;
      const pairs=[[w[0],w[1]],[w[2],w[3]]];
      const legs=C.twoLegs(pairs,0,true);
      await insertMatches(c,legs.ida.map(g=>[comp.id,r1,g.home,g.away,'sf',1,g.tie,false]));
@@ -402,6 +411,34 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    }
   }
  }
+
+
+ // Mata-mata antecipado (Robson 20/12): assim que a fase anterior termina, grava os confrontos da próxima fase
+ // (oitavas, quartas, semi e final; Champions, Europa League e copas nacionais) como jogos ainda não disputados.
+ // Não simula nada, não mexe em prêmios, caixa, classificação nem em current_round. Idempotente.
+ async function prepareNextKo(roomId){
+  const c=await pool.connect();let added=0;
+  try{await c.query('BEGIN');
+   const {rows:[room]}=await c.query('SELECT * FROM rooms WHERE id=$1 FOR UPDATE',[roomId]);
+   if(!room||room.status!=='season'){await c.query('ROLLBACK');return 0;}
+   if(room.fixtures&&typeof room.fixtures==='string')try{room.fixtures=JSON.parse(room.fixtures);}catch(e){}
+   const comps=(await c.query('SELECT * FROM competitions WHERE room_id=$1 AND season=$2 ORDER BY id',[roomId,room.season])).rows;
+   const cnt=async()=>(await c.query('SELECT count(*)::int n FROM matches m JOIN competitions k ON k.id=m.comp_id WHERE k.room_id=$1',[roomId])).rows[0].n;
+   const before=await cnt();
+   const seen=new Set();
+   for(const st of C.PLAN){
+    if(st.kind!=='cup'&&st.kind!=='europe_ko')continue;
+    if(st.kind==='cup'&&st.stage==='prelim')continue;
+    const key=st.kind+':'+st.stage;if(seen.has(key))continue;seen.add(key);
+    await ensureKo(c,room,st,comps);
+   }
+   added=(await cnt())-before;
+   await c.query('COMMIT');
+  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+  if(added)console.log('mata-mata antecipado: confrontos gerados',added);
+  return added;
+ }
+ async function prepareNextKoSafe(roomId){try{return await prepareNextKo(roomId);}catch(e){console.error('mata-mata antecipado',e.message);return 0;}}
 
  async function advance(roomId,why){const c=await pool.connect();const out=[];let md=0;
   try{await c.query('BEGIN');const {rows:[room]}=await c.query('SELECT * FROM rooms WHERE id=$1 FOR UPDATE',[roomId]);if(room.status!=='season')throw fail('A temporada não está em andamento');
@@ -454,6 +491,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    if(md>=C.TOTAL_MD)await c.query("UPDATE rooms SET status='finished' WHERE id=$1",[roomId]);
    await c.query('INSERT INTO room_events(room_id,text) VALUES($1,$2)',[roomId,`Jornada ${md}/${C.TOTAL_MD} simulada (${why}): `+(out.map(o=>o.info||`${o.home} ${o.hg}x${o.ag} ${o.away}${o.pens?` (pên. ${o.pens})`:''}`).join(' · ')||step.label)]);
    await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+  await prepareNextKoSafe(roomId);
   return {ok:1,results:out,matchday:md,total:C.TOTAL_MD};
  }
 };
