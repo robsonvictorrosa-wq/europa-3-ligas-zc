@@ -565,27 +565,51 @@ async function calHtml(ym){
  const cells=[];for(let i=0;i<firstWd;i++)cells.push({out:1,d:0,k:''});
  for(let d0=1;d0<=dim;d0++){const k=`${Y}-${String(M).padStart(2,'0')}-${String(d0).padStart(2,'0')}`;cells.push({out:0,d:d0,k,games:byDay[k]||[],win:winDay[k]||[]});}
  while(cells.length%7)cells.push({out:1,d:0,k:''});
- const tag=k=>({league:'LIGA',pl:'LIGA',ll:'LIGA',sa:'LIGA',ucl:'UCL',el:'EL',cup:'COPA','cup-pl':'COPA','cup-ll':'COPA','cup-sa':'COPA'}[k]||(k||'').toUpperCase().slice(0,4));
+ const hm=iso=>{try{const t=new Date(iso).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});const [h,m]=t.split(':');return m==='00'?`${+h}h`:`${+h}h${m}`;}catch(e){return ''}};
+ const compOf=x=>{const k=String(x.comp_key||x.comp_kind||'');if(x.comp_kind==='ucl'||k==='ucl')return 'ucl';if(x.comp_kind==='el'||k==='el')return 'el';if(x.comp_kind==='cup'||k.startsWith('cup'))return 'cup';return 'league';};
+ const COMPN={league:'Liga',cup:'Copa',ucl:'Champions',el:'Europa League'};
+ const COMPS={league:'Liga',cup:'Copa',ucl:'UCL',el:'UEL'};
+ const PH={prelim:'1ª fase',playoff:'Playoff',r16:'Oitavas',qf:'Quartas',sf:'Semi',final:'Final'};
+ const isKo=x=>!!x.stage&&x.stage!=='league'&&x.stage!=='lp';
+ const legTxt=x=>{if(!isKo(x))return '';const eu=compOf(x)!=='cup';if(x.stage==='final'&&eu)return 'Jogo único';if(+x.leg===2)return 'Volta';if(+x.leg===1)return 'Ida';return '';};
+ const phaseTxt=x=>{if(!isKo(x))return '';const ph=PH[x.stage]||'';const lg=legTxt(x);return [ph,lg].filter(Boolean).join(' · ');};
+ const card=x=>{
+  const cp=compOf(x),ko=isKo(x),tm=x.at?hm(x.at):'';
+  const top=`<span class="cal-top"><span class="cal-time">${tm}</span><span class="cal-tag">${COMPS[cp]}</span></span>`;
+  const ph=phaseTxt(x);
+  const full=`${COMPN[cp]}${ph?' · '+ph:''}${tm?' · '+tm:''}`;
+  if(x.placeholder){
+   const st=x.status==='eliminated'?'Eliminado':x.status==='bye'?'Não joga':'A definir';
+   return `<div class="cal-m cp-${cp} ph ${x.status||''}" title="${esc(full)}">${top}${ph?`<span class="cal-ph">${esc(ph)}</span>`:''}<span class="cal-tbd ${x.status||''}">${st}</span></div>`;
+  }
+  const opp=x.opp_abbr||abbr(x.opp_name||'');const sc=x.played?(x.venue==='H'?`${x.hg}-${x.ag}`:`${x.ag}-${x.hg}`):'';
+  const ha=ko&&(x.stage==='final')&&compOf(x)!=='cup'?'Neutro':(x.venue==='H'?'Casa':'Fora');
+  const go=x.id?` onclick="event.stopPropagation();location.hash='#/jogo/${x.id}'"`:'';
+  return `<div class="cal-m cp-${cp}${x.played?' done':''}" title="${esc(full+' · '+(x.opp_name||''))}"${go}>${top}${ko&&ph?`<span class="cal-ph">${esc(ph)}</span>`:''}<span class="cal-ha">${ha}${sc?` <b class="cal-sc">${sc}</b>`:''}</span><span class="cal-opp">${badge(x.opp_name||'?')}<b>${esc(opp)}</b></span></div>`;
+ };
+ const winLab=(c,w)=>w.stage==='pre'?'PRÉ':(w.auction_start&&c.k>=ymd(w.auction_start)&&c.k<=ymd(w.auction_close)?'LEILÃO':'MERCADO');
+ const sorted=gs=>gs.slice().sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
  const cell=c=>{if(c.out)return `<div class="cal-d out"></div>`;
-  const gs=c.games,w=c.win[0];
+  const gs=sorted(c.games),w=c.win[0];
   const real=gs.find(x=>x.id);
-  const kind=gs.find(x=>x.comp_kind&&x.comp_kind!=='league')?.comp_kind||gs[0]?.comp_kind||'league';
   const cls=['cal-d',gs.length?'match':'',w?'win':'',gs.some(x=>x.played)?'played':''].filter(Boolean).join(' ');
   if(!gs.length&&!w)return `<div class="${cls}"><span class="cal-n">${c.d}</span></div>`;
-  if(!gs.length){const lab=w.stage==='pre'?'PRÉ':(w.auction_start&&c.k>=ymd(w.auction_start)&&c.k<=ymd(w.auction_close)?'LEILÃO':'MERCADO');return `<div class="${cls}"><span class="cal-n">${c.d}</span><span class="cal-w">${lab}</span></div>`;}
-  return `<div class="${cls} ck-${kind}" ${real?`onclick="location.hash='#/jogo/${real.id}'"`:''}><span class="cal-n">${c.d}</span>${gs.map(x=>{
-    const lab=x.label||tag(x.comp_key||x.comp_kind);
-    if(x.placeholder){const st=x.status==='eliminated'?'fora':x.status==='bye'?'—':'';return `<div class="cal-m ph ${x.status||''}"><span class="cal-cp">${esc(lab)}</span>${st?`<span class="cal-st">${st}</span>`:''}</div>`;}
-    const opp=x.opp_abbr||abbr(x.opp_name||'');const sc=x.played?(x.venue==='H'?`${x.hg}-${x.ag}`:`${x.ag}-${x.hg}`):'';
-    return `<div class="cal-m"><span class="cal-ha">${x.venue==='H'?'Casa':'Fora'}</span><span class="cal-cp">${esc(lab)}</span><span class="cal-opp">${badge(x.opp_name||'?')}<b>${esc(opp)}</b></span>${sc?`<span class="cal-sc">${sc}</span>`:''}</div>`;
-  }).join('')}</div>`;};
+  if(!gs.length)return `<div class="${cls}"><span class="cal-n">${c.d}</span><div class="cal-m cp-mkt"><span class="cal-top"><span class="cal-tag">${winLab(c,w)}</span></span></div></div>`;
+  return `<div class="${cls}" ${real?`onclick="location.hash='#/jogo/${real.id}'"`:''}><span class="cal-n">${c.d}</span>${w?`<div class="cal-m cp-mkt sm"><span class="cal-top"><span class="cal-tag">${winLab(c,w)}</span></span></div>`:''}${gs.map(card).join('')}</div>`;};
+ const wd=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+ const agenda=cells.filter(c=>!c.out&&(c.games.length||c.win.length)).map(c=>{
+  const gs=sorted(c.games),w=c.win[0];const dw=new Date(c.k+'T12:00:00-03:00').getUTCDay();
+  return `<div class="cal-ag-day"><div class="cal-ag-h"><b>${String(c.d).padStart(2,'0')}/${String(M).padStart(2,'0')}</b><span>${wd[dw]}</span></div><div class="cal-ag-games">${w&&!gs.length?`<div class="cal-m cp-mkt"><span class="cal-top"><span class="cal-tag">${winLab(c,w)}</span></span></div>`:''}${w&&gs.length?`<div class="cal-m cp-mkt"><span class="cal-top"><span class="cal-tag">${winLab(c,w)}</span></span></div>`:''}${gs.map(card).join('')}</div></div>`;
+ }).join('');
+ const legend=`<div class="cal-leg"><span class="lg-league">Liga</span><span class="lg-cup">Copa</span><span class="lg-ucl">Champions (UCL)</span><span class="lg-el">Europa League (UEL)</span><span class="lg-mkt">Leilão / mercado</span></div>`;
  const nodate=!(d.start_set)&& (d.games||[]).some(g=>!g.at);
  const list=nodate?`<div class="card warn"><b>O administrador ainda não definiu a data de início.</b><p class="sub" style="margin:4px 0 0">Os jogos já estão no calendário e ganham dia e hora quando a agenda for ligada.</p></div><div class="cal-list">${(d.games||[]).map(g=>`<div class="cal-li"><span class="sub">Jornada ${g.matchday||'—'}</span> <b>${g.venue==='H'?'Casa':'Fora'}</b> · ${esc(g.comp||'')} · ${esc(g.opp_name||'')}</div>`).join('')}</div>`:'';
  return wrap(`<div class="cal-wrap"><div class="cal-head"><h2>📅 Calendário</h2>${pick}</div>
   <div class="cal-nav"><button type="button" class="csel-btn" onclick="zCalMonth('${prev}')" aria-label="Mês anterior">◀</button><div class="cal-mo">${esc(title)}</div><button type="button" class="csel-btn" onclick="zCalMonth('${next}')" aria-label="Próximo mês">▶</button></div>
   ${d.club?`<p class="sub cal-club">${esc(d.club.name)} · Temporada ${d.season||''}</p>`:''}
-  ${nodate?list:`<div class="cal-grid"><div class="cal-wd">${['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(x=>`<span>${x}</span>`).join('')}</div><div class="cal-body">${cells.map(cell).join('')}</div></div>
-  <div class="cal-leg"><span class="ck-league">Liga</span><span class="ck-ucl">Champions</span><span class="ck-el">Europa League</span><span class="ck-cup">Copa</span><span class="cal-w">Leilão / mercado</span></div>`}</div>`);}
+  ${nodate?list:`${legend}<div class="cal-grid"><div class="cal-wd">${['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(x=>`<span>${x}</span>`).join('')}</div><div class="cal-body">${cells.map(cell).join('')}</div></div>
+  <div class="cal-agenda">${agenda||'<p class="sub">Nenhum jogo neste mês.</p>'}</div>
+  <p class="sub cal-note">Horário de Brasília · toque em um jogo para ver os detalhes. No mata-mata, “A definir” quer dizer que o adversário ainda não foi definido.</p>`}</div>`);}
 async function zCalendario(ym){if(ym&&/^\d{4}-\d{2}$/.test(String(ym)))sessionStorage.zCalYm=ym;sessionStorage.zCalScroll='1';if((location.hash||'').startsWith('#/jogos'))return jogos();location.hash='#/jogos';}
 window.zCalendario=zCalendario;
 window.zCalMonth=ym=>{sessionStorage.zCalYm=ym;sessionStorage.zCalScroll='1';jogos();};

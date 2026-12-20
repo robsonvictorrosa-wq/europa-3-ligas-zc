@@ -17,7 +17,11 @@ assert.ok(js.includes('function finishJogos')&&js.includes('function calHtml')&&
 assert.ok(js.includes("location.hash='#/jogos'")&&js.includes('zCalScroll')&&js.includes('zCalYm'),'links de calendário vão para Jogos e rolam até a seção');
 assert.ok(js.includes('zCalMonth')&&!js.includes('#/calendario'),'navegação de mês não usa mais #/calendario');
 assert.ok(js.includes('zCalClub')&&js.includes("location.hash='#/jogos'"),'troca de clube no calendário permanece em Jogos');
-assert.ok(js.includes('cal-grid')&&js.includes('cal-leg')&&js.includes('ck-ucl')&&js.includes('Leilão / mercado'),'conteúdo do calendário não foi perdido');
+assert.ok(js.includes('cal-grid')&&js.includes('cal-leg')&&js.includes('lg-ucl')&&js.includes('Leilão / mercado'),'conteúdo do calendário não foi perdido');
 assert.ok(js.includes("onchange=\"location.hash='#/jogos/'+this.value\""),'filtro de rodada/fase continua');
-assert.match(sw,/const V='e3-v57'/);
-console.log('ok: Jogos e Calendário juntos, filtro em select, cache e3-v57');
+assert.ok(js.includes('cal-time')&&js.includes('cal-tag')&&js.includes('cal-agenda')&&js.includes('A definir'),'calendário: horário, selo da competição, agenda no celular e "A definir"');
+assert.ok(js.includes("'Ida'")&&js.includes("'Volta'")&&js.includes("'Jogo único'"),'mata-mata mostra Ida / Volta / Jogo único');
+assert.ok(css.includes('.cal-m.cp-ucl')&&css.includes('.cal-m.cp-el')&&css.includes('.cal-m.cp-cup')&&css.includes('.cal-m.cp-league')&&css.includes('.cal-m.cp-mkt'),'mini-card com cor por competição');
+assert.ok(css.includes('.cal-agenda{display:flex'),'no celular o calendário vira agenda por dia');
+assert.match(sw,/const V='e3-v58'/);
+console.log('ok: Jogos e Calendário juntos, filtro em select, cache e3-v58');

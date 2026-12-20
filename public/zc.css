@@ -296,6 +296,57 @@ html{background:#000}
   .csel-btn{flex-basis:40px;height:40px}
 }
 
+
+/* ===== Calendário: um mini-card por jogo, cor por competição, horário (e3-v58) ===== */
+.cal-leg{display:flex;flex-wrap:wrap;gap:6px 8px;margin:4px 0 10px;font-size:12px;color:#E5E7EB}
+.cal-leg span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 7px;border-radius:999px;background:#141416;border:1px solid #2a2a2e;letter-spacing:.04em}
+.cal-leg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin:0;background:var(--lgc,#C9B36A)}
+.cal-leg .lg-league{--lgc:#C9B36A}.cal-leg .lg-cup{--lgc:#10B981}.cal-leg .lg-ucl{--lgc:#2F6BFF}.cal-leg .lg-el{--lgc:#F59E0B}.cal-leg .lg-mkt{--lgc:#D4AF37}
+.cal-leg .lg-mkt:before{background:repeating-linear-gradient(-45deg,#D4AF37,#D4AF37 2px,#6b5416 2px,#6b5416 4px)}
+.cal-d{display:flex;flex-direction:column;gap:0;padding:5px 4px 6px}
+.cal-d.match{background:#101012}
+.cal-d.win{background:repeating-linear-gradient(-45deg,#0c0c0c,#0c0c0c 6px,#141414 6px,#141414 12px)}
+.cal-n{font-size:12px;margin-bottom:2px;padding-left:2px}
+.cal-m{--cc:#C9B36A;--ct:#E8D9A0;margin-top:4px;display:flex;flex-direction:column;gap:2px;line-height:1.15;padding:4px 4px 5px 7px;border-radius:6px;background:#1c1c20;border:1px solid #2c2c32;border-left:3px solid var(--cc);box-shadow:0 1px 0 rgba(0,0,0,.4);min-width:0}
+.cal-m.cp-league{--cc:#C9B36A;--ct:#E8D9A0}
+.cal-m.cp-cup{--cc:#10B981;--ct:#6EE7B7}
+.cal-m.cp-ucl{--cc:#2F6BFF;--ct:#9DBBFF}
+.cal-m.cp-el{--cc:#F59E0B;--ct:#FCD34D}
+.cal-m.cp-mkt{--cc:#D4AF37;--ct:#F1D77A;background:repeating-linear-gradient(-45deg,#1c1a12,#1c1a12 5px,#242014 5px,#242014 10px)}
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap}
+.cal-time{font-size:11px;font-weight:700;color:#F3F4F6;letter-spacing:.03em}
+.cal-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ct);background:color-mix(in srgb,var(--cc) 22%,transparent);border:1px solid color-mix(in srgb,var(--cc) 55%,transparent);border-radius:4px;padding:0 4px;line-height:1.5}
+.cal-ph{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ct)}
+.cal-ha{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#D1D5DB}
+.cal-opp{display:flex;align-items:center;gap:3px;font-size:12px;color:#F3F4F6;min-width:0}
+.cal-opp b{overflow:hidden;text-overflow:ellipsis}
+.cal-opp .badge,.cal-opp .badge.crest{width:20px;height:20px;font-size:8px;flex:0 0 20px}
+.cal-sc{font-size:11px;font-weight:700;color:#F3F4F6}
+.cal-tbd{align-self:flex-start;font-size:9px;letter-spacing:.04em;color:#B8BCC6;border:1px dashed #4B4F5A;border-radius:4px;padding:0 4px;line-height:1.5}
+.cal-tbd.eliminated,.cal-tbd.bye{border-style:solid;border-color:#3a3a40;color:#8B8F99}
+.cal-m.ph{background:#17171a}
+.cal-m.ph.eliminated,.cal-m.ph.bye{opacity:.55}
+.cal-m[onclick]{cursor:pointer}
+.cal-note{margin:10px 0 0;font-size:12px}
+.cal-agenda{display:none}
+@media(max-width:700px){
+  .cal-grid{display:none}
+  .cal-agenda{display:flex;flex-direction:column;gap:10px}
+  .cal-ag-day{border:1px solid #222;border-radius:10px;background:#0c0c0e;padding:8px}
+  .cal-ag-h{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+  .cal-ag-h b{font-size:18px;color:var(--gold,#d4af37);letter-spacing:.06em}
+  .cal-ag-h span{font-size:12px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.1em}
+  .cal-ag-games{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}
+  .cal-ag-games .cal-m{margin-top:4px;padding:6px 6px 7px 9px;gap:3px}
+  .cal-ag-games .cal-time{font-size:14px}
+  .cal-ag-games .cal-tag{font-size:10px}
+  .cal-ag-games .cal-ph{font-size:12px}
+  .cal-ag-games .cal-ha{font-size:11px}
+  .cal-ag-games .cal-opp{font-size:15px;gap:5px}
+  .cal-ag-games .cal-opp .badge,.cal-ag-games .cal-opp .badge.crest{width:26px;height:26px;flex-basis:26px}
+  .cal-ag-games .cal-tbd{font-size:11px}
+}
+
 #z-calendario{scroll-margin-top:96px;margin-top:28px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
 .est-comp{width:100%;margin:8px 0 8px;display:block}
 .est-ga{display:flex;align-items:baseline;gap:8px;flex:0 0 auto;font-size:13px;color:#9CA3AF}
