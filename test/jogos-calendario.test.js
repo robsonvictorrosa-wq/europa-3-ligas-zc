@@ -23,5 +23,5 @@ assert.ok(js.includes('cal-time')&&js.includes('cal-tag')&&js.includes('cal-agen
 assert.ok(js.includes("'Ida'")&&js.includes("'Volta'")&&js.includes("'Jogo único'"),'mata-mata mostra Ida / Volta / Jogo único');
 assert.ok(css.includes('.cal-m.cp-ucl')&&css.includes('.cal-m.cp-el')&&css.includes('.cal-m.cp-cup')&&css.includes('.cal-m.cp-league')&&css.includes('.cal-m.cp-mkt'),'mini-card com cor por competição');
 assert.ok(css.includes('.cal-agenda{display:flex'),'no celular o calendário vira agenda por dia');
-assert.match(sw,/const V='e3-v58'/);
-console.log('ok: Jogos e Calendário juntos, filtro em select, cache e3-v58');
+assert.match(sw,/const V='e3-v59'/);
+console.log('ok: Jogos e Calendário juntos, filtro em select, cache e3-v59');

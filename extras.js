@@ -382,6 +382,24 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
  app.get('/api/zc/admin/users',auth,wrap(async(r,s)=>{gadmin(r);const E=envAdmins();s.json((await q('SELECT id,nick,is_admin FROM users ORDER BY nick')).map(u=>({id:u.id,nick:u.nick,admin:u.is_admin||E.includes(u.nick.toLowerCase()),env:E.includes(u.nick.toLowerCase())})));}));
  app.post('/api/zc/admin/role',auth,wrap(async(r,s)=>{gadmin(r);const uid=+r.body?.user_id,on=!!r.body?.admin;if(uid===r.user.id&&!on)throw fail('Você não pode remover o seu próprio acesso');
   const [u]=await q('UPDATE users SET is_admin=$2 WHERE id=$1 RETURNING nick',[uid,on]);if(!u)throw fail('Usuário não encontrado');if(!on&&envAdmins().includes(u.nick.toLowerCase()))throw fail('Este apelido é admin pela variável ADMIN_APELIDOS no Render');s.json({ok:1});}));
+ // Redefinir PIN de um técnico (Robson 23/12): só admin. Um admin só pode redefinir o próprio PIN, nunca o de outro admin.
+ // O PIN nunca vai para log, resposta, histórico ou mensagem de erro.
+ app.post('/api/rooms/:code/zc/admin/pin',auth,wrap(async(r,s)=>{const room=await member(r);adminOnly(r);
+  const uid=+r.body?.user_id;const pin=r.body?.pin;
+  if(!uid)throw fail('Escolha o técnico');
+  if(typeof pin!=='string'||pin.length<4)throw fail('PIN/senha com pelo menos 4 caracteres');
+  if(pin.length>72)throw fail('PIN/senha muito longo');
+  const [u]=await q('SELECT id,nick,is_admin FROM users WHERE id=$1',[uid]);
+  if(!u)throw fail('Técnico não encontrado',404);
+  const targetAdmin=!!u.is_admin||require('./admins')().includes(String(u.nick).toLowerCase());
+  if(targetAdmin&&u.id!==r.user.id)throw fail('Não é possível redefinir o PIN de outro administrador. Cada admin troca o próprio PIN.',403);
+  const h=await app.locals.zcHash(pin);
+  await q('UPDATE users SET pass_hash=$2 WHERE id=$1',[u.id,h]);
+  const self=u.id===r.user.id;const keep=self?(app.locals.zcTokenOf(r)||''):'';
+  const old=(await q('SELECT token FROM sessions WHERE user_id=$1 AND token<>$2',[u.id,keep])).map(x=>x.token);
+  if(old.length)await q('DELETE FROM sessions WHERE token=ANY($1::text[])',[old]);
+  const C=app.locals.zcAuthCache;if(C)for(const t of old)C.delete(t);
+  s.json({ok:1,user_id:u.id,nick:u.nick,sessions_closed:old.length,self});}));
  // ---------- central da liga (admin) ----------
  app.post('/api/rooms/:code/zc/admin/assign',auth,wrap(async(r,s)=>{const room=await member(r);own(room,r);const uid=+r.body?.user_id,cid=r.body?.club_id?+r.body.club_id:null;
   if(cid&&!L.CLUBS.includes(cid))throw fail('Clube fora das 3 ligas');if(cid&&room.status!=='lobby'){const [t]=await q('SELECT 1 FROM room_managers WHERE room_id=$1 AND club_id=$2',[room.id,cid]);if(t)throw fail('Clube já tem técnico');}

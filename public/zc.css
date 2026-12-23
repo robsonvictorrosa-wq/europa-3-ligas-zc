@@ -439,3 +439,11 @@ html body .ck-col .ck-sc,html body .ck-col .ck-ag{letter-spacing:0}
 .el-t2 th{color:var(--gold);font-size:12px;position:static;background:transparent;cursor:default}
 .el-t2 th:first-child,.el-t2 td:first-child{text-align:left}
 @media(max-width:700px){.el-t th,.el-t td{padding:7px 5px}.el-t td:first-child,.el-t th:first-child{width:46px;min-width:46px;padding-left:6px}.el-t th.nm,.el-t td.nm{left:46px;max-width:34vw;font-size:13px}.el-t .ovr{min-width:30px;padding:2px 4px}}
+
+/* Redefinir PIN (Central da liga) */
+.zpin-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.zpin .zf select,.zpin .zf input{width:100%;min-width:0;border-color:#d4af3766}
+.zpin-a{margin-top:10px}.zpin-a .btn{background:var(--gold,#d4af37);color:#000}
+.zpin-msg{margin-top:8px;min-height:18px}.zpin-msg .ok{color:#86efac;font-weight:700}.zpin-msg .no{color:#fca5a5;font-weight:700}
+.zpin h2,.zpin{border-color:#d4af3755}
+@media(max-width:700px){.zpin-f{grid-template-columns:1fr}.zpin-a .btn{width:100%}}
