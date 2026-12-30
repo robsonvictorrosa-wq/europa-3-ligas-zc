@@ -59,8 +59,8 @@ let FX=null,FXt=0;async function zfx(){if(!FX||Date.now()-FXt>60e3){FX=await get
 const brt=iso=>new Date(iso).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const STG={league:'Rodada',prelim:'Preliminar',playoff:'Repescagem',playin:'Playoffs',r16:'Oitavas',qf:'Quartas',sf:'Semifinal',final:'Final'};
 
-const COMPS_UI=[{key:'pl',kind:'league',league_key:'pl',name:'Premier League',mode:'table'},{key:'ll',kind:'league',league_key:'ll',name:'La Liga',mode:'table'},{key:'sa',kind:'league',league_key:'sa',name:'Serie A',mode:'table'},{key:'ucl',kind:'ucl',name:'Champions League',mode:'table+bracket'},{key:'el',kind:'el',name:'Europa League',mode:'table+bracket'},{key:'cup-pl',kind:'cup',league_key:'pl',name:'FA Cup',mode:'bracket'},{key:'cup-ll',kind:'cup',league_key:'ll',name:'Copa del Rey',mode:'bracket'},{key:'cup-sa',kind:'cup',league_key:'sa',name:'Coppa Italia',mode:'bracket'}];
-function compsList(){const real=OV?.comps||[];return COMPS_UI.map(d=>{const r=real.find(c=>c.kind===d.kind&&(d.kind==='ucl'||d.kind==='el'||c.league_key===(d.league_key||d.key)));return {...d,id:r?.id||null,champion:r?.champion||null};});}
+const COMPS_UI=[{key:'pl',kind:'league',league_key:'pl',name:'Premier League',mode:'table'},{key:'ll',kind:'league',league_key:'ll',name:'La Liga',mode:'table'},{key:'sa',kind:'league',league_key:'sa',name:'Serie A',mode:'table'},{key:'ucl',kind:'ucl',name:'Champions League',mode:'table+bracket'},{key:'el',kind:'el',name:'Europa League',mode:'table+bracket'},{key:'cup-pl',kind:'cup',league_key:'pl',name:'FA Cup',mode:'bracket'},{key:'cup-ll',kind:'cup',league_key:'ll',name:'Copa del Rey',mode:'bracket'},{key:'cup-sa',kind:'cup',league_key:'sa',name:'Coppa Italia',mode:'bracket'},{key:'supercup-pl',kind:'supercup',league_key:'pl',name:'Supercopa da Inglaterra',mode:'single'},{key:'supercup-ll',kind:'supercup',league_key:'ll',name:'Supercopa da Espanha',mode:'single'},{key:'supercup-sa',kind:'supercup',league_key:'sa',name:'Supercopa da Itália',mode:'single'},{key:'recopa',kind:'recopa',name:'Recopa Europeia',mode:'single'}];
+function compsList(){const real=OV?.comps||[];return COMPS_UI.map(d=>{const r=real.find(c=>c.kind===d.kind&&(d.kind==='ucl'||d.kind==='el'||d.kind==='recopa'||c.league_key===(d.league_key||d.key)));return {...d,id:r?.id||null,champion:r?.champion||null};});}
 function curComp(){const L=compsList();let i=L.findIndex(x=>x.key===(sessionStorage.zSel||''));if(i<0){const lk=myClub()?.league_key;i=Math.max(0,L.findIndex(x=>x.kind==='league'&&x.league_key===lk));}sessionStorage.zSel=L[i].key;return L[i];}
 const dmy=iso=>iso?new Date(iso).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'}):'';
 const atByMd=(zrounds,md)=>((zrounds||[]).find(s=>s.round===md)||{}).at||null;
@@ -101,6 +101,15 @@ function drawBracket0(d){if(!d||!d.stages||!d.stages.length)return `<div class="
 async function finishJogos(h){const cal=await calHtml(sessionStorage.zCalYm||'');app.innerHTML=h+cal;if(sessionStorage.zCalScroll){sessionStorage.removeItem('zCalScroll');const el=document.getElementById('z-calendario');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}}
 async function jogos(sel){if(!await need('jogos'))return;const cp=curComp(),mc=myClub(),my=mc&&mc.id;
  let h=`<h2>⚽ Jogos</h2>${jogCompSelect()}`;
+ if(cp.mode==='single'){
+  if(!cp.id)return finishJogos(h+empty('Confronto a definir','A competição aparece quando a temporada começa.'));
+  let d;try{d=await get(`${R()}/comp/${cp.id}/fixtures?all=1`)}catch(e){return finishJogos(h+empty('Erro ao carregar o jogo',esc(e.message)));}
+  const z=await zfx().catch(()=>null);const md=(cp.kind==='recopa')?67:66;const at=z?atByMd(z.rounds,md):null;
+  const ms=d.matches||[];const champ=d.comp?.champion;
+  h+=`<p class="sub" style="font-size:13px">Jogo único em campo neutro${at?' · '+brt(at)+' (horário de Brasília)':''} · empate vai para os pênaltis</p>`;
+  if(champ)h+=`<div class="card" style="text-align:center;font-size:1.15em">🏆 Campeão: <b>${esc(ms.find(m=>m.winner===champ)?.[ms.find(m=>m.winner===champ)?.home===champ?'home_name':'away_name']||'')}</b></div>`;
+  h+=ms.length?`<div class="zg zgj">${ms.map(m=>`<div class="mc" onclick="location.hash='#/jogo/${m.id}'" style="cursor:pointer"><div class="tm">${badge(m.home_name)}<span class="nm">${esc(m.home_name)}</span></div><div class="sc">${m.played?`${m.hg} × ${m.ag}`:'×'}<span class="st">${m.played?'Encerrado'+(m.pens?' (pên. '+m.pens+')':''):'Agendado'}</span></div><div class="tm r"><span class="nm">${esc(m.away_name)}</span>${badge(m.away_name)}</div></div>`).join('')}</div>`:empty('Confronto a definir',cp.kind==='recopa'?'O confronto sai assim que as finais da Champions e da Europa League terminarem.':'O confronto sai assim que a última rodada das ligas terminar.');
+  return finishJogos(h);}
  if(cp.mode==='bracket'){if(!cp.id){return finishJogos(h+empty('Temporada não iniciada','O chaveamento da copa aparece quando a temporada começa.'));}let d;try{d=await get(`${R()}/comp/${cp.id}/bracket`)}catch(e){return finishJogos(h+empty('Erro ao carregar o chaveamento',esc(e.message)));}return finishJogos(h+drawBracket(d));}
  const render=gs=>{const list=[...gs].sort((a,b)=>(b.home===my||b.away===my)-(a.home===my||a.away===my));return list.length?`<div class="zg zgj">${list.map(m=>{const me=my&&(m.home===my||m.away===my);return `<div class="mc" ${m.id?`onclick="location.hash='#/jogo/${m.id}'" style="cursor:pointer;${me?'outline:2px solid #E5E7EB':''}"`:me?'style="outline:2px solid #E5E7EB"':''}><div class="tm">${badge(m.home_name)}<span class="nm">${esc(m.home_name)}</span></div><div class="sc">${m.played?`${m.hg} × ${m.ag}`:'×'}<span class="st">${m.played?'Encerrado'+(m.pens?' (pên.)':''):'Agendado'}</span></div><div class="tm r"><span class="nm">${esc(m.away_name)}</span>${badge(m.away_name)}</div></div>`}).join('')}</div>`:empty('Confrontos a definir','Esta fase depende da classificação.');};
  if(!cp.id){let d;try{d=await zfx()}catch(e){return finishJogos(h+empty('Erro ao carregar os jogos',esc(e.message)));}
@@ -124,7 +133,7 @@ let TBc={},TBt=0,TBview='geral';
 const TB_VIEWS=[['geral','Geral'],['home','Em casa'],['away','Fora'],['turno1','1º turno'],['turno2','2º turno']];
 async function tabela(view){if(!await need('tabela'))return;const cp=curComp(),mc=myClub();
  let h=`<h2>📑 Tabela</h2>${compBar('tabela')}`;
- if(cp.mode==='bracket'){if(!cp.id){app.innerHTML=h+empty('Temporada não iniciada','O chaveamento da copa aparece quando a temporada começa.');return;}let d;try{d=await get(`${R()}/comp/${cp.id}/bracket`)}catch(e){app.innerHTML=h+empty('Erro',esc(e.message));return;}app.innerHTML=h+drawBracket(d);return;}
+ if(cp.mode==='bracket'||cp.mode==='single'){if(!cp.id){app.innerHTML=h+empty('Temporada não iniciada',cp.mode==='single'?'O confronto aparece quando a temporada começa.':'O chaveamento da copa aparece quando a temporada começa.');return;}let d;try{d=await get(`${R()}/comp/${cp.id}/bracket`)}catch(e){app.innerHTML=h+empty('Erro',esc(e.message));return;}if(cp.mode==='single'&&!(d.stages||[]).length){app.innerHTML=h+empty('Confronto a definir',cp.kind==='recopa'?'O confronto sai assim que as finais da Champions e da Europa League terminarem.':'O confronto sai assim que a última rodada das ligas terminar.');return;}app.innerHTML=h+drawBracket(d);return;}
  const v=TB_VIEWS.some(x=>x[0]===view)?view:'geral';TBview=v;
  const F0=FMT();const _lr=k=>(F0.league_rounds&&F0.league_rounds[k])||(k==='sa'?34:38);const _t1=k=>(F0.turno1_end&&F0.turno1_end[k])||(k==='sa'?17:19);let rows=null,meta={league_rounds:_lr(cp.league_key),turno1_end:_t1(cp.league_key),turno1:`1–${_t1(cp.league_key)}`,turno2:`${_t1(cp.league_key)+1}–${_lr(cp.league_key)}`};
  const ck=(cp.id||cp.key)+':'+v;
@@ -577,9 +586,9 @@ async function calHtml(ym){
  for(let d0=1;d0<=dim;d0++){const k=`${Y}-${String(M).padStart(2,'0')}-${String(d0).padStart(2,'0')}`;cells.push({out:0,d:d0,k,games:byDay[k]||[],win:winDay[k]||[]});}
  while(cells.length%7)cells.push({out:1,d:0,k:''});
  const hm=iso=>{try{const t=new Date(iso).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false});const [h,m]=t.split(':');return m==='00'?`${+h}h`:`${+h}h${m}`;}catch(e){return ''}};
- const compOf=x=>{const k=String(x.comp_key||x.comp_kind||'');if(x.comp_kind==='ucl'||k==='ucl')return 'ucl';if(x.comp_kind==='el'||k==='el')return 'el';if(x.comp_kind==='cup'||k.startsWith('cup'))return 'cup';return 'league';};
- const COMPN={league:'Liga',cup:'Copa',ucl:'Champions',el:'Europa League'};
- const COMPS={league:'Liga',cup:'Copa',ucl:'UCL',el:'UEL'};
+ const compOf=x=>{const k=String(x.comp_key||x.comp_kind||'');if(x.comp_kind==='ucl'||k==='ucl')return 'ucl';if(x.comp_kind==='el'||k==='el')return 'el';if(x.comp_kind==='cup'||k.startsWith('cup'))return 'cup';if(x.comp_kind==='supercup'||k.startsWith('supercup'))return 'supercup';if(x.comp_kind==='recopa'||k==='recopa')return 'recopa';return 'league';};
+ const COMPN={league:'Liga',cup:'Copa',ucl:'Champions',el:'Europa League',supercup:'Supercopa',recopa:'Recopa Europeia'};
+ const COMPS={league:'Liga',cup:'Copa',ucl:'UCL',el:'UEL',supercup:'Supercopa',recopa:'Recopa'};
  const PH={prelim:'1ª fase',playoff:'Playoff',r16:'Oitavas',qf:'Quartas',sf:'Semi',final:'Final'};
  const isKo=x=>!!x.stage&&x.stage!=='league'&&x.stage!=='lp';
  const legTxt=x=>{if(!isKo(x))return '';const eu=compOf(x)!=='cup';if(x.stage==='final'&&eu)return 'Jogo único';if(+x.leg===2)return 'Volta';if(+x.leg===1)return 'Ida';return '';};
@@ -589,6 +598,14 @@ async function calHtml(ym){
   const top=`<span class="cal-top"><span class="cal-time">${tm}</span><span class="cal-tag">${COMPS[cp]}</span></span>`;
   const ph=phaseTxt(x);
   const full=`${COMPN[cp]}${ph?' · '+ph:''}${tm?' · '+tm:''}`;
+  if(cp==='supercup'||cp==='recopa'){
+   const nm=cp==='supercup'?esc(x.comp||'Supercopa'):'Recopa Europeia';
+   const top2=`<span class="cal-top"><span class="cal-time">${tm}</span><span class="cal-tag">${COMPS[cp]}</span></span><span class="cal-ph">${nm} · Neutro</span>`;
+   if(x.placeholder||x.home==null)return `<div class="cal-m cp-${cp} ph" title="${esc(nm)}">${top2}<span class="cal-tbd">A definir</span></div>`;
+   const sc2=x.played?`${x.hg}-${x.ag}`:'';
+   const go2=x.id?` onclick="event.stopPropagation();location.hash='#/jogo/${x.id}'"`:'';
+   return `<div class="cal-m cp-${cp}${x.played?' done':''}" title="${esc(nm+' · '+(x.home_name||'')+' x '+(x.away_name||''))}"${go2}>${top2}<span class="cal-vs">${badge(x.home_name||'?')}<b>${esc(x.home_abbr||abbr(x.home_name||''))}</b> <span class="cal-sc">${sc2||'×'}</span> <b>${esc(x.away_abbr||abbr(x.away_name||''))}</b>${badge(x.away_name||'?')}</span>${x.pens?`<span class="cal-ha">Pên. ${esc(x.pens)}</span>`:''}</div>`;
+  }
   if(x.placeholder){
    const st=x.status==='eliminated'?'Eliminado':x.status==='bye'?'Não joga':'A definir';
    return `<div class="cal-m cp-${cp} ph ${x.status||''}" title="${esc(full)}">${top}${ph?`<span class="cal-ph">${esc(ph)}</span>`:''}<span class="cal-tbd ${x.status||''}">${st}</span></div>`;
@@ -612,7 +629,7 @@ async function calHtml(ym){
   const gs=sorted(c.games),w=c.win[0];const dw=new Date(c.k+'T12:00:00-03:00').getUTCDay();
   return `<div class="cal-ag-day"><div class="cal-ag-h"><b>${String(c.d).padStart(2,'0')}/${String(M).padStart(2,'0')}</b><span>${wd[dw]}</span></div><div class="cal-ag-games">${w&&!gs.length?`<div class="cal-m cp-mkt"><span class="cal-top"><span class="cal-tag">${winLab(c,w)}</span></span></div>`:''}${w&&gs.length?`<div class="cal-m cp-mkt"><span class="cal-top"><span class="cal-tag">${winLab(c,w)}</span></span></div>`:''}${gs.map(card).join('')}</div></div>`;
  }).join('');
- const legend=`<div class="cal-leg"><span class="lg-league">Liga</span><span class="lg-cup">Copa</span><span class="lg-ucl">Champions (UCL)</span><span class="lg-el">Europa League (UEL)</span><span class="lg-mkt">Leilão / mercado</span></div>`;
+ const legend=`<div class="cal-leg"><span class="lg-league">Liga</span><span class="lg-cup">Copa</span><span class="lg-ucl">Champions (UCL)</span><span class="lg-el">Europa League (UEL)</span><span class="lg-supercup">Supercopa</span><span class="lg-recopa">Recopa Europeia</span><span class="lg-mkt">Leilão / mercado</span></div>`;
  const nodate=!(d.start_set)&& (d.games||[]).some(g=>!g.at);
  const list=nodate?`<div class="card warn"><b>O administrador ainda não definiu a data de início.</b><p class="sub" style="margin:4px 0 0">Os jogos já estão no calendário e ganham dia e hora quando a agenda for ligada.</p></div><div class="cal-list">${(d.games||[]).map(g=>`<div class="cal-li"><span class="sub">Jornada ${g.matchday||'—'}</span> <b>${g.venue==='H'?'Casa':'Fora'}</b> · ${esc(g.comp||'')} · ${esc(g.opp_name||'')}</div>`).join('')}</div>`:'';
  return wrap(`<div class="cal-wrap"><div class="cal-head"><h2>📅 Calendário</h2>${pick}</div>

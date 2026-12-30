@@ -53,7 +53,7 @@ const str18=new Map(clubs18.map((id,i)=>[id,18-i]));
 const R18=leagueSchedule(clubs18,str18,7,{double:true});
 assert.strictEqual(R18.length,34);
 
-assert.strictEqual(C.TOTAL_MD,65);
+assert.strictEqual(C.TOTAL_MD,67);
 assert.strictEqual(C.MID_MD,29);
 assert.deepStrictEqual(C.LEAGUE_ROUNDS,{pl:38,ll:38,sa:38});
 assert.strictEqual(C.PLAN.filter(s=>s.kind==='league'&&s.rounds.pl).length,38);
@@ -71,10 +71,12 @@ assert.strictEqual(C.PLAN.filter(s=>s.kind==='europe_ko'&&s.stage==='final').len
   const last38=P.find(s=>s.kind==='league'&&s.rounds.pl===38).matchday;
   const md=(kind,stage,leg)=>P.find(s=>s.kind===kind&&s.stage===stage&&(s.leg||0)===(leg||0)).matchday;
   const lpEnd=P.find(s=>s.kind==='europe_lp'&&s.round===8).matchday;
-  assert.strictEqual(P[P.length-1].kind,'europe_ko');
-  assert.strictEqual(P[P.length-1].stage,'final');
-  assert.strictEqual(P[P.length-1].matchday,last38+1,'só a final europeia depois da rodada 38');
-  assert.ok(P.filter(s=>s.matchday>last38).length===1);
+  // 30/12/2026: depois da final europeia vêm as Supercopas nacionais (jornada 66) e a Recopa Europeia (jornada 67).
+  assert.strictEqual(P[P.length-3].kind,'europe_ko');
+  assert.strictEqual(P[P.length-3].stage,'final');
+  assert.strictEqual(P[P.length-3].matchday,last38+1,'a final europeia vem logo depois da rodada 38');
+  assert.deepStrictEqual(P.slice(-2).map(s=>s.kind),['supercup','recopa']);
+  assert.ok(P.filter(s=>s.matchday>last38).length===3);
   assert.ok(P.filter(s=>s.kind==='cup').every(s=>s.matchday<last38),'copas (final inclusive) antes da última rodada da liga');
   assert.ok(P.filter(s=>s.kind==='europe_ko'&&s.stage!=='final').every(s=>s.matchday<last38&&s.matchday>lpEnd),'mata-mata europeu só depois da fase de liga europeia');
   for(const [kind,list] of [['europe_ko',['playoff','r16','qf','sf']],['cup',['prelim','r16','qf','sf','final']]]){

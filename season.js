@@ -105,6 +105,8 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    const euRounds=C.EUROPE_LP_ROUNDS+2+2+2+2+1; // fase de liga + playoff, oitavas, quartas, semi e final
    comps.ucl=await mkComp('ucl','Champions League',euRounds,null);
    comps.el=await mkComp('el','Europa League',euRounds,null);
+   for(const lg of E.LEAGUES)await mkComp('supercup','Supercopa da '+lg.country,1,lg.key);
+   await mkComp('recopa','Recopa Europeia',1,null);
    const pack=(compId,sched)=>sched.flatMap((g,i)=>g.map(([h,a])=>[compId,i+1,h,a,'league',0,null,false]));
    await insertMatches(c,pack(comps.ucl.id,uclSched));
    await insertMatches(c,pack(comps.el.id,elSched));
@@ -158,12 +160,31 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   if(room.status==='season'||room.status==='finished'){
    matches=await q(`SELECT m.id,m.round,m.home,m.away,m.hg,m.ag,m.played,m.stage,m.leg,m.tie,m.winner,m.pens,c.kind AS comp_kind,c.name AS comp,c.league_key
     FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND (m.home=$3 OR m.away=$3) ORDER BY m.round,m.leg,m.id`,[room.id,room.season,clubId]);
-   matches=matches.map(m=>({...m,comp_key:m.comp_kind==='cup'?'cup-'+m.league_key:(m.comp_kind==='league'?m.league_key:m.comp_kind)}));
+   matches=matches.map(m=>({...m,comp_key:m.comp_kind==='cup'?'cup-'+m.league_key:(m.comp_kind==='supercup'?'supercup-'+m.league_key:(m.comp_kind==='league'?m.league_key:m.comp_kind))}));
+   // Supercopas e Recopa aparecem no calendário de todos os clubes (jogo único, campo neutro)
+   const extras=await q(`SELECT m.id,m.round,m.home,m.away,m.hg,m.ag,m.played,m.stage,m.leg,m.tie,m.winner,m.pens,c.kind AS comp_kind,c.name AS comp,c.league_key
+    FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND c.kind IN ('supercup','recopa') AND m.home<>$3 AND m.away<>$3 ORDER BY m.id`,[room.id,room.season,clubId]);
+   matches=matches.concat(extras.map(m=>({...m,neutral:true,comp_key:m.comp_kind==='supercup'?'supercup-'+m.league_key:'recopa'})));
   }
   const openStages=(room.status==='season'||room.status==='finished')
     ?await q("SELECT c.kind,m.stage,COUNT(*)::int n FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND m.stage IN ('prelim','playoff','r16','qf','sf','final') GROUP BY c.kind,m.stage",[room.id,room.season])
     :[];
   const built=Cal.buildClubCalendar({clubId,fixtures:fx,matches,slotAt:k=>AGZ.slotAt(k),agenda:AGZ.AG,openStages});
+  if(room.status==='season'||room.status==='finished'){
+   const have=(await q("SELECT kind,league_key,id FROM competitions WHERE room_id=$1 AND season=$2 AND kind IN ('supercup','recopa')",[room.id,room.season]));
+   const withMatch=new Set((await q("SELECT DISTINCT comp_id FROM matches WHERE comp_id=ANY($1::int[])",[have.map(x=>x.id)])).map(x=>x.comp_id));
+   for(const st of C.PLAN){
+    if(st.kind!=='supercup'&&st.kind!=='recopa')continue;
+    const list=st.kind==='supercup'?E.LEAGUES.map(lg=>({kind:'supercup',lk:lg.key,name:'Supercopa da '+lg.country,key:'supercup-'+lg.key})):[{kind:'recopa',lk:null,name:'Recopa Europeia',key:'recopa'}];
+    for(const x of list){
+     const cp=have.find(h=>h.kind===x.kind&&(x.lk==null||h.league_key===x.lk));
+     if(cp&&withMatch.has(cp.id))continue;
+     if(built.games.some(g=>g.comp_kind===x.kind&&(x.lk==null||g.league_key===x.lk)))continue;
+     built.games.push({placeholder:true,status:'pending',home:null,away:null,played:false,stage:'final',leg:1,round:null,comp_kind:x.kind,comp:x.name,comp_key:x.key,league_key:x.lk,venue:null,matchday:st.matchday,at:AGZ.slotAt(st.matchday),label:x.kind==='supercup'?'SUPERCOPA':'RECOPA'});
+    }
+   }
+   built.games.sort((a,b)=>(a.matchday||99)-(b.matchday||99));
+  }
   const by=Object.fromEntries(clubs.map(c=>[c.id,c]));
   const games=built.games.map(g=>({...g,home_name:by[g.home]?.name,away_name:by[g.away]?.name,home_abbr:by[g.home]?.abbr,away_abbr:by[g.away]?.abbr,opp:g.venue==='H'?g.away:g.home,opp_name:g.venue==='H'?by[g.away]?.name:by[g.home]?.name,opp_abbr:g.venue==='H'?by[g.away]?.abbr:by[g.home]?.abbr}));
   s.json({club:meta(clubId),admin,needs_club:false,clubs,games,windows:built.windows,start_set:!!AGZ.AG.matches_start,current_matchday:room.current_matchday||0,status:room.status,season:room.season});
@@ -173,6 +194,7 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
   const room=await member(r);
   const fx=room.status==='lobby'?await fixturesPreview(room):(room.fixtures||{});
   const byId=Object.fromEntries(E.CLUBS.map(id=>[id,club(id)?.name]));
+  const extraFx=room.status==='lobby'?[]:await q(`SELECT m.home,m.away,m.played,m.hg,m.ag,m.winner,m.pens,c.name comp,c.kind comp_kind,c.league_key FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.room_id=$1 AND c.season=$2 AND c.kind IN ('supercup','recopa') ORDER BY c.id`,[room.id,room.season]);
   const gamesFor=step=>{
    const out=[];
    const push=(home,away,extra={})=>out.push({home,away,home_name:byId[home]||club(home)?.name,away_name:byId[away]||club(away)?.name,...extra});
@@ -184,6 +206,10 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    }
    if(step.kind==='cup'&&step.stage==='prelim'){
     for(const lg of E.LEAGUES){const seeds=(fx.cupSeeds||{})[lg.key];if(!seeds)continue;const legs=C.twoLegs(C.cupPairsPrelim(seeds),0,true);const list=step.leg===1?legs.ida:legs.volta;for(const g of list)push(g.home,g.away,{comp:lg.cup,comp_kind:'cup',league_key:lg.key,stage:'prelim',leg:step.leg,tie:g.tie});}
+   }
+   if(step.kind==='supercup'||step.kind==='recopa'){
+    const ms=extraFx.filter(m=>m.comp_kind===step.kind);
+    for(const m of ms)push(m.home,m.away,{comp:m.comp,comp_kind:m.comp_kind,league_key:m.league_key,stage:'final',leg:1,played:m.played});
    }
    return out;
   };
@@ -410,8 +436,63 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
     }
    }
   }
+  // Supercopas nacionais (jornada 66): campeão da liga x campeão da copa do mesmo país; se for o mesmo clube, enfrenta o vice da liga.
+  if(step.kind==='supercup'){
+   for(const lg of E.LEAGUES){
+    const comp=comps.find(x=>x.kind==='supercup'&&x.league_key===lg.key);if(!comp)continue;
+    const [ex]=(await c.query("SELECT 1 FROM matches WHERE comp_id=$1 LIMIT 1",[comp.id])).rows;
+    if(ex)continue;
+    const lc=comps.find(x=>x.kind==='league'&&x.league_key===lg.key);const cc=comps.find(x=>x.kind==='cup'&&x.league_key===lg.key);
+    if(!lc||!cc)continue;
+    const ms=(await c.query("SELECT * FROM matches WHERE comp_id=$1 AND stage='league'",[lc.id])).rows;
+    if(!ms.length||ms.some(m=>!m.played))continue; // liga ainda não terminou
+    const ids=[...new Set(ms.flatMap(m=>[m.home,m.away]))];
+    const tb=E.standings(ms,ids,id=>club(id).name,await penMap(c,room.id));
+    if(tb.length<2)continue;
+    const lgChamp=lc.champion||tb[0].club_id;
+    let cupChamp=cc.champion;
+    if(!cupChamp){const [f]=(await c.query("SELECT winner FROM matches WHERE comp_id=$1 AND stage='final' AND winner IS NOT NULL ORDER BY leg DESC LIMIT 1",[cc.id])).rows;cupChamp=f?.winner||null;}
+    if(!cupChamp)continue;
+    const opp=cupChamp===lgChamp?(tb.find(t=>t.club_id!==lgChamp)||{}).club_id:cupChamp;
+    if(!opp||opp===lgChamp)continue;
+    await insertMatches(c,[[comp.id,1,lgChamp,opp,'final',1,0,true]]);
+   }
+  }
+  // Recopa Europeia (jornada 67): campeão da Champions x campeão da Europa League.
+  if(step.kind==='recopa'){
+   const comp=comps.find(x=>x.kind==='recopa');
+   if(comp){
+    const [ex]=(await c.query("SELECT 1 FROM matches WHERE comp_id=$1 LIMIT 1",[comp.id])).rows;
+    if(!ex){
+     const champOf=async kind=>{const k=comps.find(x=>x.kind===kind);if(!k)return null;if(k.champion)return k.champion;
+      const [f]=(await c.query("SELECT winner FROM matches WHERE comp_id=$1 AND stage='final' AND winner IS NOT NULL LIMIT 1",[k.id])).rows;return f?.winner||null;};
+     const a=await champOf('ucl'),b=await champOf('el');
+     if(a&&b&&a!==b)await insertMatches(c,[[comp.id,1,a,b,'final',1,0,true]]);
+    }
+   }
+  }
+
  }
 
+
+ // Supercopas (uma por país) e Recopa Europeia: cria as competições da temporada em andamento se ainda não existirem (idempotente).
+ async function ensureExtraComps(c,room){
+  if(!room||(room.status!=='season'&&room.status!=='finished'))return 0;
+  const have=(await c.query('SELECT kind,league_key FROM competitions WHERE room_id=$1 AND season=$2',[room.id,room.season])).rows;
+  if(!have.some(x=>x.kind==='league'))return 0; // temporada ainda não começou: startSeason cria tudo
+  let n=0;
+  const want=[...E.LEAGUES.map(lg=>['supercup','Supercopa da '+lg.country,lg.key]),['recopa','Recopa Europeia',null]];
+  for(const [kind,name,lk] of want){
+   if(have.some(x=>x.kind===kind&&(lk==null||x.league_key===lk)))continue;
+   await c.query('INSERT INTO competitions(room_id,season,league_id,name,rounds_total,kind,league_key) VALUES($1,$2,NULL,$3,1,$4,$5)',[room.id,room.season,name,kind,lk]);n++;
+  }
+  return n;
+ }
+ async function ensureExtraCompsBoot(){try{const [room]=await q('SELECT * FROM rooms WHERE code=$1',[AGZ.AG.room||'LIGA']);if(!room)return;
+   const c=await pool.connect();try{await c.query('BEGIN');await c.query('SELECT id FROM rooms WHERE id=$1 FOR UPDATE',[room.id]);const [r2]=(await c.query('SELECT * FROM rooms WHERE id=$1',[room.id])).rows;const n=await ensureExtraComps(c,r2);await c.query('COMMIT');if(n)console.log('supercopa/recopa: competições criadas',n);}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+   await prepareNextKoSafe(room.id);
+  }catch(e){console.error('supercopa/recopa boot',e.message)}}
+ setTimeout(ensureExtraCompsBoot,15000);
 
  // Mata-mata antecipado (Robson 20/12): assim que a fase anterior termina, grava os confrontos da próxima fase
  // (oitavas, quartas, semi e final; Champions, Europa League e copas nacionais) como jogos ainda não disputados.
@@ -422,12 +503,13 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    const {rows:[room]}=await c.query('SELECT * FROM rooms WHERE id=$1 FOR UPDATE',[roomId]);
    if(!room||room.status!=='season'){await c.query('ROLLBACK');return 0;}
    if(room.fixtures&&typeof room.fixtures==='string')try{room.fixtures=JSON.parse(room.fixtures);}catch(e){}
+   await ensureExtraComps(c,room);
    const comps=(await c.query('SELECT * FROM competitions WHERE room_id=$1 AND season=$2 ORDER BY id',[roomId,room.season])).rows;
    const cnt=async()=>(await c.query('SELECT count(*)::int n FROM matches m JOIN competitions k ON k.id=m.comp_id WHERE k.room_id=$1',[roomId])).rows[0].n;
    const before=await cnt();
    const seen=new Set();
    for(const st of C.PLAN){
-    if(st.kind!=='cup'&&st.kind!=='europe_ko')continue;
+    if(st.kind!=='cup'&&st.kind!=='europe_ko'&&st.kind!=='supercup'&&st.kind!=='recopa')continue;
     if(st.kind==='cup'&&st.stage==='prelim')continue;
     const key=st.kind+':'+st.stage;if(seen.has(key))continue;seen.add(key);
     await ensureKo(c,room,st,comps);
@@ -448,12 +530,15 @@ module.exports=({app,uni,q,pool,auth,wrap,fail,member,bump,R,M})=>{
    if(M&&!(room.mkt_state==='market'&&app.locals.zcMarketOkDuring?.(room))){try{await c.query('SAVEPOINT mb');await M.before(c,room);await c.query('RELEASE SAVEPOINT mb');}catch(e){await c.query('ROLLBACK TO SAVEPOINT mb');console.error('agenda: mercado antes da jornada falhou, jornada segue:',e.message);}}
    const hum=new Map((await c.query('SELECT m.club_id,u.nick FROM room_managers m JOIN users u ON u.id=m.user_id WHERE room_id=$1',[roomId])).rows.map(x=>[x.club_id,x.nick]));
    if(room.fixtures&&typeof room.fixtures==='string')try{room.fixtures=JSON.parse(room.fixtures);}catch(e){}
+   if(step.kind==='supercup'||step.kind==='recopa'){await ensureExtraComps(c,room);comps.splice(0,comps.length,...(await c.query('SELECT * FROM competitions WHERE room_id=$1 AND season=$2 ORDER BY id',[roomId,room.season])).rows);}
    await ensureKo(c,room,step,comps);
    const targets=[];
    if(step.kind==='league'){for(const lg of E.LEAGUES){const rn=step.rounds?step.rounds[lg.key]:step.round;if(!rn)continue;const comp=comps.find(x=>x.kind==='league'&&x.league_key===lg.key);if(comp)targets.push({comp,round:rn,stage:'league',leg:0});}}
    if(step.kind==='europe_lp'){for(const kind of ['ucl','el']){const comp=comps.find(x=>x.kind===kind);if(comp)targets.push({comp,round:step.round,stage:'league',leg:0});}}
    if(step.kind==='cup'){for(const lg of E.LEAGUES){const comp=comps.find(x=>x.kind==='cup'&&x.league_key===lg.key);if(comp)targets.push({comp,round:null,stage:step.stage,leg:step.leg});}}
    if(step.kind==='europe_ko'){for(const kind of ['ucl','el']){const comp=comps.find(x=>x.kind===kind);if(comp)targets.push({comp,round:null,stage:step.stage,leg:step.leg});}}
+   if(step.kind==='supercup'){for(const lg of E.LEAGUES){const comp=comps.find(x=>x.kind==='supercup'&&x.league_key===lg.key);if(comp)targets.push({comp,round:null,stage:'final',leg:1});}}
+   if(step.kind==='recopa'){const comp=comps.find(x=>x.kind==='recopa');if(comp)targets.push({comp,round:null,stage:'final',leg:1});}
 
    for(const t of targets){
     const ms=t.round!=null?(await c.query('SELECT * FROM matches WHERE comp_id=$1 AND round=$2',[t.comp.id,t.round])).rows

@@ -17,6 +17,7 @@ function config(cfg){
   const w=s.win_by_kind||{};
   const win_by_kind={};
   for(const k of ['league','ucl','el','cup'])win_by_kind[k]=w[k]!=null?+w[k]:win;
+  for(const k of ['supercup','recopa'])win_by_kind[k]=w[k]!=null?+w[k]:win;
   return {win,draw,win_by_kind,cup_advance:+(s.cup_advance||0)};
 }
 function fmtMi(v){

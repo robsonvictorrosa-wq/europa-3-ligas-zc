@@ -60,7 +60,10 @@ const psql=sql=>execSync(`/usr/lib/postgresql/17/bin/psql -h 127.0.0.1 -p 55432 
       for(const kind of ['ucl','el']){
         const lp=(await pool.query("SELECT m.* FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.kind=$1 AND m.stage='league'",[kind])).rows;
         const ids=[...new Set(lp.flatMap(m=>[m.home,m.away]))];
-        const ranked=E.standings(lp,ids,id=>String(id)).map(t=>t.club_id);
+        // mesmo desempate por nome do clube usado pelo servidor (season.js); só os ids mudar a ordem em empates
+        const Database=require('better-sqlite3');const uni=new Database(path.join(root,'data/game.db'),{readonly:true,fileMustExist:true});
+        const names=new Map(uni.prepare('SELECT id,name FROM clubs').all().map(c=>[c.id,c.name]));uni.close();
+        const ranked=E.standings(lp,ids,id=>names.get(id)).map(t=>t.club_id);
         const exp=C.europePlayoffPairs(ranked);
         const po=(await pool.query("SELECT m.* FROM matches m JOIN competitions c ON c.id=m.comp_id WHERE c.kind=$1 AND m.stage='playoff' AND m.leg=1 ORDER BY m.tie",[kind])).rows;
         const legs=C.twoLegs(exp,0,true).ida;
@@ -138,7 +141,7 @@ const psql=sql=>execSync(`/usr/lib/postgresql/17/bin/psql -h 127.0.0.1 -p 55432 
     assert.strictEqual(cnt(rows,'cup','final'),6,'finais das copas geradas após a volta das semis (ida e volta)');
     assert.strictEqual(rows.filter(r=>r.stage==='final').reduce((s,r)=>s+r.played,0),0,'finais ainda não disputadas');
 
-    await adv(65);
+    await adv(67);
     const st=await call('GET','/api/rooms/LIGA/season');
     assert.strictEqual(st.status,'finished');
     assert.ok(st.competitions.filter(c=>c.kind!=='league').every(c=>c.champion),'todas as copas e competições europeias com campeão');

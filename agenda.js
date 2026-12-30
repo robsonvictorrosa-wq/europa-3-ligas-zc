@@ -36,7 +36,10 @@ function slotAt(k,ag=AG){
  // legacy (14/12/2026): jornadas já jogadas ficam nos horários antigos (ex.: 12:00/19:00); depois delas vale ag.slots a partir de legacy.resume
  const LG=ag.legacy;if(LG&&LG.slots?.length&&LG.resume){if(k<=LG.until_round)slots=LG.slots;else{base=LG.resume;i=k-LG.until_round-1+(+LG.resume_slot||0);}}
  for(const w of [W.mid,W.end])if(w&&w.resume&&k>w.after_round){base=w.resume;i=k-w.after_round-1+(+w.resume_slot||0);}
- if(ag.final_at&&k===C.TOTAL_MD)return new Date(ag.final_at).toISOString();
+ // final_at fixa a última jornada da agenda gravada. Agendas antigas (total_matchdays 65, antes das Supercopas/Recopa)
+ // têm final_at = final europeia (jornada 65); as jornadas novas seguem os horários normais depois dela.
+ const lastFixed=(ag.total_matchdays&&+ag.total_matchdays<C.TOTAL_MD)?+ag.total_matchdays:C.TOTAL_MD;
+ if(ag.final_at&&k===lastFixed)return new Date(ag.final_at).toISOString();
  const n=slots.length,[d,h]=[Math.floor(i/n),slots[i%n]];
  return new Date(Date.parse(base+'T'+h+':00-03:00')+d*864e5).toISOString();
 }

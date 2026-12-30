@@ -118,17 +118,17 @@ const root=path.join(__dirname,'..');
 
   // calendário e início da temporada
   const prev=await ok('GET','/api/rooms/LIGA/zc/admin/season/preview?start=2027-07-01');
-  assert.strictEqual(prev.total_matchdays,65);
+  assert.strictEqual(prev.total_matchdays,67);
   await ok('POST','/api/rooms/LIGA/zc/admin/season/agenda',{start:'2027-07-01',auto:false});
   await ok('POST','/api/rooms/LIGA/season/start',{confirm:true});
   const season=await ok('GET','/api/rooms/LIGA/season');
   assert.strictEqual(season.status,'season');
-  assert.strictEqual(season.competitions.length,8); // 3 ligas + 3 copas + UCL + EL
+  assert.strictEqual(season.competitions.length,12); // 3 ligas + 3 copas + UCL + EL + 3 Supercopas + Recopa
   assert.ok(season.competitions.filter(c=>c.kind==='league').length===3);
   assert.ok(season.competitions.find(c=>c.kind==='ucl'&&c.name==='Champions League'));
 
   const fx=await ok('GET','/api/rooms/LIGA/zc/fixtures');
-  assert.strictEqual(fx.total,65);
+  assert.strictEqual(fx.total,67);
   assert.ok(fx.rounds[0].games.length>=27); // 10+10+9 jogos na 1ª rodada
 
   // simular jornada 1 (3 ligas)
@@ -175,7 +175,7 @@ const root=path.join(__dirname,'..');
     if(r.matchday%10===0||r.results?.some(x=>x.info))console.log('  jornada',r.matchday, (r.results||[]).filter(x=>x.info).map(x=>x.info).join(' | '));
     st=await ok('GET','/api/rooms/LIGA/season');
   }
-  assert.strictEqual(st.status,'finished','temporada deveria terminar após 65 jornadas');
+  assert.strictEqual(st.status,'finished','temporada deveria terminar após 67 jornadas');
   const cupsDone=st.competitions.filter(c=>c.kind==='cup');
   assert.ok(cupsDone.every(c=>c.champion),'todas as copas com campeão');
   assert.ok(st.competitions.find(c=>c.kind==='ucl').champion,'Champions com campeão');

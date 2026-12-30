@@ -4,7 +4,7 @@ const P=require('../match-prizes');
 const CF=require('../config/europa.json');
 
 // ---------- unidade ----------
-assert.deepStrictEqual(P.config(),{win:3e6,draw:2e6,win_by_kind:{league:3e6,ucl:5e6,el:4e6,cup:3.5e6},cup_advance:4e6});
+assert.deepStrictEqual(P.config(),{win:3e6,draw:2e6,win_by_kind:{league:3e6,ucl:5e6,el:4e6,cup:3.5e6,supercup:3e6,recopa:3e6},cup_advance:4e6});
 assert.strictEqual(CF.match_prizes.cup_advance,4e6);
 assert.strictEqual(P.fmtMi(3e6),'€ 3 mi');
 assert.strictEqual(P.fmtMi(3.5e6),'€ 3,5 mi');

@@ -93,8 +93,8 @@ const root=path.join(__dirname,'..');
     // front
     const fs=require('fs');
     assert.ok(fs.readFileSync(path.join(root,'public/zc.js'),'utf8').includes('<h2>Redefinir PIN</h2>'),'tela Redefinir PIN');
-    assert.match(fs.readFileSync(path.join(root,'public/sw.js'),'utf8'),/const V='e3-v59'/);
-    console.log('ok: redefinir PIN pelo admin (novo entra, antigo não, sessão cai, 403, PIN curto, outro admin bloqueado, time e caixa intactos), cache e3-v59');
+    assert.match(fs.readFileSync(path.join(root,'public/sw.js'),'utf8'),/const V='e3-v60'/);
+    console.log('ok: redefinir PIN pelo admin (novo entra, antigo não, sessão cai, 403, PIN curto, outro admin bloqueado, time e caixa intactos), cache e3-v60');
     await pool.end();child.kill();process.exit(0);
   }catch(e){console.error('FAIL',e);console.error(out.slice(-3000));try{await pool.end()}catch(x){}child.kill();process.exit(1);}
 })();

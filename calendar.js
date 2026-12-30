@@ -8,6 +8,7 @@ function mdOf(m,plan=C.PLAN){
   const kind=m.comp_kind,stage=m.stage||'league',leg=m.leg||0,round=m.round;
   if(kind==='league'){const key=m.league_key||m.comp_key;return plan.find(s=>s.kind==='league'&&((s.rounds&&key)?s.rounds[key]===round:s.round===round))?.matchday;}
   if(kind==='cup')return plan.find(s=>s.kind==='cup'&&s.stage===stage&&(s.leg||0)===leg)?.matchday;
+  if(kind==='supercup'||kind==='recopa')return plan.find(s=>s.kind===kind)?.matchday;
   if(kind==='ucl'||kind==='el'){
     if(stage==='league'||stage==='lp')return plan.find(s=>s.kind==='europe_lp'&&s.round===round)?.matchday;
     return plan.find(s=>s.kind==='europe_ko'&&s.stage===stage&&(s.leg||0)===leg)?.matchday;
@@ -42,7 +43,7 @@ function fromFixtures(fx,clubId){
 }
 
 function fromMatches(matches,clubId){
-  return (matches||[]).filter(m=>m.home===clubId||m.away===clubId).map(m=>({
+  return (matches||[]).filter(m=>m.home===clubId||m.away===clubId||m.comp_kind==='supercup'||m.comp_kind==='recopa').map(m=>({
     id:m.id,home:m.home,away:m.away,hg:m.hg,ag:m.ag,played:!!m.played,pens:m.pens||null,
     stage:m.stage||'league',leg:m.leg||0,tie:m.tie,round:m.round,winner:m.winner||null,
     comp_kind:m.comp_kind,comp:m.comp,comp_key:m.comp_key||null,
@@ -60,6 +61,8 @@ function kindTag(g){
   if(g.comp_kind==='ucl'||g.comp_key==='ucl')return 'UCL';
   if(g.comp_kind==='el'||g.comp_key==='el')return 'EL';
   if(g.comp_kind==='cup'||String(g.comp_key||'').startsWith('cup'))return 'COPA';
+  if(g.comp_kind==='supercup')return 'SUPERCOPA';
+  if(g.comp_kind==='recopa')return 'RECOPA';
   return 'LIGA';
 }
 function phaseLabel(g){

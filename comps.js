@@ -9,7 +9,7 @@ const leagueRounds=k=>LEAGUE_ROUNDS[k];
 const turno1End=k=>TURNO1_END[k];
 const uclSlots=k=>UCL_SLOTS[k];
 
-// 65 jornadas (ver DECISOES.md). Mid após a 29ª (3 ligas na R19, 8ª jornada europeia).
+// 67 jornadas (65 + Supercopas + Recopa; ver DECISOES.md). Mid após a 29ª (3 ligas na R19, 8ª jornada europeia).
 // Copas e mata-mata europeu ficam entre as rodadas da liga; só a final europeia vem depois da rodada 38.
 // As três ligas jogam 38 rodadas no mesmo ritmo. Rodada 1 permanece em 05/12 às 12:00 (Brasília).
 function buildPlan(){
@@ -43,6 +43,10 @@ function buildPlan(){
  C('sf',1);L(33);C('sf',2);L(34);L(35);
  C('final',1);L(36);C('final',2);L(37);L(38);
  EK('final',1);
+ // 30/12/2026 (Robson): Supercopas nacionais (campeão da liga x campeão da copa de cada país) e Recopa Europeia
+ // (campeão da Champions x campeão da Europa League), jogo único em campo neutro, depois da final europeia.
+ p.push({kind:'supercup',stage:'final',leg:1,label:'Supercopas nacionais'});
+ p.push({kind:'recopa',stage:'final',leg:1,label:'Recopa Europeia'});
  return p.map((x,i)=>({...x,matchday:i+1,mid_after:i+1===midAfter}));
 }
 const PLAN=buildPlan();
